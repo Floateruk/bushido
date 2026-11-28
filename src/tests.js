@@ -245,7 +245,7 @@ function renderTest(id) {
     const S = tg.sides[s], up = S.models.filter(m => !xGone(m)).length, wd = S.models.reduce((a, m) => a + Math.min(m.dmg || 0, xW(m)), 0);
     return `<section class="xside ${s}">
       <div class="xside-h"><b>${esc(S.name)}</b><span>${up} of ${S.models.length} standing · ${wd} wounds taken</span></div>
-      ${S.models.map(tm => xModelHTML(tm, S)).join("")}
+      ${[...S.models.filter(m => !xGone(m)), ...S.models.filter(xGone)].map(tm => xModelHTML(tm, S)).join("")}
       ${S.cards.length ? `<div class="sec-h"><h2>Cards</h2></div>${S.cards.map((c, i) => `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-xcard="${s}:${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p>${communalHTML(c, "xpool", s + ":" + i)}</div></div>`).join("")}` : ""}
     </section>`;
   };

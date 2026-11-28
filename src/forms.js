@@ -170,6 +170,6 @@ function bannerLine(st, attr, id, foes) {
   const who = foes && foes.length ? ` (${foes.map(esc).join(", ")})` : "";
   const what = st.on ? `<b>Vengeance</b> against enemies over 10 rice${who}: melee weapons +1 strength and Brutal (+1).` : "No Vengeance from the banner.";
   const ctl = st.auto ? `<span class="muted">From the table: ${esc(st.why)}</span>`
-    : `<button class="btn small ${st.on ? "primary" : ""}" data-${attr}="${id}" aria-pressed="${st.on}" title="Hida within 6&quot; of an enemy and this model can see him (he counts as Medium, and this model has Aware for it)">${st.on ? "✓ Sees the banner" : "Sees the banner?"}</button>`;
+    : `<button class="btn small ${st.on ? "primary" : ""}" data-${attr}="${id}" aria-pressed="${st.on}" title="Hida within 6&quot; of an enemy and this model can see him (he counts as Medium, and this model has Aware for it)">${st.on ? "✓ Can see the banner and Hida is within 6\" of an enemy" : "Can see the banner and Hida is within 6\" of an enemy?"}</button>`;
   return `<div class="banner-line ${st.on ? "on" : ""}"><span>Dragon Banner: ${what}</span>${ctl}</div>`;
 }

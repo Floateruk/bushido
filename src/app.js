@@ -416,7 +416,7 @@ function renderPlay() {
   $("readyCount").textContent = `${live.length} of ${S.models.length} models standing`;
   $("woundTotal").textContent = `${S.models.reduce((a, m) => a + m.dmg, 0)} wounds taken`;
 
-  $("models").innerHTML = S.models.map(m => {
+  $("models").innerHTML = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))].map(m => {
     const bst = bannerState(m, S.models, false), d = bannerDef(themeDef(fixDef(m.def), m, S.cards), bst), dead = !alive(m);
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");

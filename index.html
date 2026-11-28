@@ -2989,7 +2989,7 @@ function bannerLine(st, attr, id, foes) {
   const who = foes && foes.length ? ` (${foes.map(esc).join(", ")})` : "";
   const what = st.on ? `<b>Vengeance</b> against enemies over 10 rice${who}: melee weapons +1 strength and Brutal (+1).` : "No Vengeance from the banner.";
   const ctl = st.auto ? `<span class="muted">From the table: ${esc(st.why)}</span>`
-    : `<button class="btn small ${st.on ? "primary" : ""}" data-${attr}="${id}" aria-pressed="${st.on}" title="Hida within 6&quot; of an enemy and this model can see him (he counts as Medium, and this model has Aware for it)">${st.on ? "✓ Sees the banner" : "Sees the banner?"}</button>`;
+    : `<button class="btn small ${st.on ? "primary" : ""}" data-${attr}="${id}" aria-pressed="${st.on}" title="Hida within 6&quot; of an enemy and this model can see him (he counts as Medium, and this model has Aware for it)">${st.on ? "✓ Can see the banner and Hida is within 6\" of an enemy" : "Can see the banner and Hida is within 6\" of an enemy?"}</button>`;
   return `<div class="banner-line ${st.on ? "on" : ""}"><span>Dragon Banner: ${what}</span>${ctl}</div>`;
 }
 
@@ -3240,7 +3240,7 @@ function renderTest(id) {
     const S = tg.sides[s], up = S.models.filter(m => !xGone(m)).length, wd = S.models.reduce((a, m) => a + Math.min(m.dmg || 0, xW(m)), 0);
     return `<section class="xside ${s}">
       <div class="xside-h"><b>${esc(S.name)}</b><span>${up} of ${S.models.length} standing · ${wd} wounds taken</span></div>
-      ${S.models.map(tm => xModelHTML(tm, S)).join("")}
+      ${[...S.models.filter(m => !xGone(m)), ...S.models.filter(xGone)].map(tm => xModelHTML(tm, S)).join("")}
       ${S.cards.length ? `<div class="sec-h"><h2>Cards</h2></div>${S.cards.map((c, i) => `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-xcard="${s}:${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p>${communalHTML(c, "xpool", s + ":" + i)}</div></div>`).join("")}` : ""}
     </section>`;
   };
@@ -3798,7 +3798,7 @@ function renderPlay() {
   $("readyCount").textContent = `${live.length} of ${S.models.length} models standing`;
   $("woundTotal").textContent = `${S.models.reduce((a, m) => a + m.dmg, 0)} wounds taken`;
 
-  $("models").innerHTML = S.models.map(m => {
+  $("models").innerHTML = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))].map(m => {
     const bst = bannerState(m, S.models, false), d = bannerDef(themeDef(fixDef(m.def), m, S.cards), bst), dead = !alive(m);
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
