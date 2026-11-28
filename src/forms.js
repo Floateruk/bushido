@@ -124,7 +124,13 @@ const PTN = "passing the night";
 const hasPTN = cards => (cards || []).some(c => c && norm(c.name || "") === PTN);
 const shameCap = d => norm((d && d.name) || "") === "ton" ? 99 : 1;
 const ptnModel = (d, cards) => hasPTN(cards) && ((d && d.types) || []).some(t => /^(samurai|shisai)$/i.test(t));
-const stateList = cards => hasPTN(cards) ? [...STATES, ["Shame", "harm"]].sort((a, b) => a[0].localeCompare(b[0])) : STATES;
+/* Shame has a counter of its own on every model card in these warbands (shameCtl), so it is not in the state picker or chips */
+const stateList = cards => STATES;
+function shameCtl(m, cards, attr, gone) {
+  if (!hasPTN(cards) || gone) return "";
+  const n = (m.states || {}).Shame || 0, cap = shameCap(m.def);
+  return `<span class="shame-ctl ${n ? "on" : ""}" title="Shame Tokens${cap > 1 ? "" : " (one each, only Ton can hold more)"}"><span class="shame-l">Shame</span><button class="step" ${attr}="-1" ${n ? "" : "disabled"} aria-label="Remove a Shame Token">−</button><span class="c num">${n}</span><button class="step" ${attr}="1" ${n >= cap ? "disabled" : ""} aria-label="Give a Shame Token">+</button></span>`;
+}
 function themeDef(d, m, cards) {
   if (!ptnModel(d, cards) || ((m && m.states) || {}).Shame) return d;
   const o = JSON.parse(JSON.stringify(d));

@@ -361,8 +361,8 @@ function pips(n, filled, cls, mid) {
   }
   return h + `</div>`;
 }
-function chipsFor(m) {
-  return Object.entries(m.states).map(([k, c]) => {
+function chipsFor(m, noShame) {
+  return Object.entries(m.states).filter(([k]) => !(noShame && k === "Shame")).map(([k, c]) => {
     const key = `${m.id}:${k}`, cat = CAT[k] || "neutral";
     return openChip === key
       ? `<span class="chip open cat-${cat}"><i></i>${esc(k)}<button class="step" data-st="${esc(k)}" data-m="${m.id}" data-d="-1" aria-label="Remove one">−</button><span class="c num">${c}</span><button class="step" data-st="${esc(k)}" data-m="${m.id}" data-d="1" aria-label="Add one">+</button></span>`
@@ -448,7 +448,7 @@ function renderPlay() {
       ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
-      <div class="states">${chipsFor(m)}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
+      <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead)}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
       ${feats ? `<div class="feats">${feats}</div>` : ""}
       <button class="more" data-detail="${m.id}">${openDetail.has(m.id) ? "Hide card ▴" : "Card details ▾"}</button>
       ${detail}

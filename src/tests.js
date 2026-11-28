@@ -178,8 +178,8 @@ function renderTests() {
 function xPips(n, filled, kind, id) {
   return pips(n, filled, kind, id).replace(/data-pip="/g, 'data-xpip="').replace(/data-m="/g, 'data-xm="');
 }
-function xChips(tm) {
-  return Object.entries(tm.states || {}).map(([k, c]) => `<button class="chip cat-${CAT[k] || "neutral"}" data-xchip="${esc(k)}" data-xm="${tm.id}"><i></i>${esc(k)}${c > 1 ? `<span class="c num">${c}</span>` : ""}</button>`).join("");
+function xChips(tm, noShame) {
+  return Object.entries(tm.states || {}).filter(([k]) => !(noShame && k === "Shame")).map(([k, c]) => `<button class="chip cat-${CAT[k] || "neutral"}" data-xchip="${esc(k)}" data-xm="${tm.id}"><i></i>${esc(k)}${c > 1 ? `<span class="c num">${c}</span>` : ""}</button>`).join("");
 }
 /* The Dragon Banner on a Table made from this test: Hida within 6" of an enemy (edge to edge) and LoS from the
    model to him, with Hida counted as Medium and the model as Aware. null when either isn't on the table. */
@@ -231,7 +231,7 @@ function xModelHTML(tm, side, sd) {
     ${usesPool(d, cards) ? poolLine(d, cards, "xpool", sd + ":" + cards.indexOf(communalCard(cards))) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
     ${themeLine(d, tm, cards)}
     ${gone ? "" : bannerLine(bst, "xbanner", tm.id, bst && bst.on ? bannerFoes(tm) : null)}
-    <div class="states">${xChips(tm)}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}</div>
+    <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}</div>
     ${feats ? `<div class="feats">${feats}</div>` : ""}
     ${d.traits ? traitBlock(d.traits, "xtraits") : ""}
     <button class="more" data-xdetail="${tm.id}">${open ? "Hide card ▴" : "Full card ▾"}</button>
@@ -351,6 +351,7 @@ document.addEventListener("click", e => {
     return toast(xCost(f) ? `${tm.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${tm.def.name}: ${f.n} (−${f.c} Ki)`);
   }
   if (d.xbanner) { const [bm] = findTM(tg, d.xbanner); if (bm) return xChange(tg, bm, () => { bm.banner = !bm.banner; }); }
+  if (d.xshame && tm) { if (+d.d > 0) { const no = stateRefused(tm, "Shame"); if (no) return toast(no); } return xChange(tg, tm, () => { const n = (tm.states.Shame || 0) + +d.d; if (n <= 0) delete tm.states.Shame; else tm.states.Shame = n; }); }
   if (d.xaddstate && tm) return xStateSheet(tg, findTM(tg, d.xaddstate)[0]);
   if (d.xaddstate) return xStateSheet(tg, findTM(tg, d.xaddstate)[0]);
   if (d.xpick && tm) { closeSheet(); const no = stateRefused(tm, d.xpick); if (no) return toast(no); return xChange(tg, tm, () => { tm.states[d.xpick] = (tm.states[d.xpick] || 0) + 1; }); }
