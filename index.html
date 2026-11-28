@@ -276,7 +276,14 @@ textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,Menlo,Consolas,m
 /* Communal Ki (Communion with the Dragon) and the Mizuko & Shōgo-Ryu choice */
 .pool{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .pool > span{margin-right:4px}
-.pool-note{font-size:13px}
+.pool-note{font-size:12px;margin:2px 0 0}
+.communal{border-style:dashed;background:color-mix(in srgb,var(--ki) 6%,var(--surface))}
+.communal .seal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ki);color:#fff;font-size:18px;margin-right:8px}
+.c-h{margin:12px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.c-rules{margin:0;padding-left:18px;font-size:14px;line-height:1.45}.c-rules li{margin:3px 0}
+.c-feat{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.c-feat .feat{flex:none}.c-feat p{margin:2px 0 0;font-size:13.5px;line-height:1.4}
+.pool-btns{display:inline-flex;gap:4px;margin-left:auto}
 .form-choice{flex-direction:column;align-items:stretch;gap:8px}
 .form-choice .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:10px 12px}
 .form-choice small{font-weight:400;opacity:.8;margin-top:2px}
@@ -2903,17 +2910,34 @@ function formSheet(s, attr) {
     ${s.elsewhere ? `<button class="btn primary" data-${attr}="flyin" data-fm="${s.id}">Fly in by Flank<small>Arrives this turn along a neutral edge you pick, 2 Activation Counters</small></button>` : ""}
     <button class="btn ${s.elsewhere ? "" : "primary"}" data-${attr}="rejoin" data-fm="${s.id}">Rejoin Mizuko<small>Mizuko &amp; Shōgo-Ryu replaces her with the dragon's wounds; hers stay on her card</small></button></div>`;
 }
-/* The communal card's pool and feats (on the card in the cards list) */
+/* The communal card (Communion with the Dragon) shown as a card of its own, like a model's, with the unique effect
+   and the Ki feats split out of its text. The pool is the one count shared by every Okami model. */
+function communalParts(text) {
+  const re = /([A-Z][A-Za-z' ]+?) \((\d+) Ki, ([^)]*)\): /g; const marks = []; let m;
+  while ((m = re.exec(text))) marks.push({ i: m.index, end: re.lastIndex, n: m[1], c: +m[2], meta: m[3] });
+  const head = marks.length ? text.slice(0, marks[0].i) : text;
+  return { rules: head.split(/(?<=\.)\s+(?=[A-Z])/).map(x => x.trim()).filter(Boolean),
+    feats: marks.map((k, j) => ({ n: k.n, c: k.c, meta: k.meta, d: text.slice(k.end, j + 1 < marks.length ? marks[j + 1].i : undefined).trim() })) };
+}
+/* pips for the pool: a tap on pip i sets the pool to i (or i+1 on an empty one); the delta is what the handlers take */
+function poolPips(c, attr, key) {
+  const p = c.pool || 0, n = Math.max(p, 8);
+  return `<div class="pips">${Array.from({ length: n }, (_, i) => `<button class="pip ${i < p ? "on" : ""}" data-${attr}="${key}:${(i < p ? i : i + 1) - p}" aria-label="Set Ki on the card to ${i < p ? i : i + 1}"></button>`).join("")}</div>`;
+}
 function communalHTML(c, attr, key) {
   if (!c || norm(c.name || "") !== COMMUNAL) return "";
-  const p = c.pool || 0;
-  return `<div class="pool"><span>Ki on this card <b class="num">${p}</b></span>
-    <button class="btn small" data-${attr}="${key}:-1" ${p ? "" : "disabled"}>−1</button><button class="btn small" data-${attr}="${key}:1">+1</button>
-    <button class="btn small" data-${attr}="${key}:-4" ${p >= 4 ? "" : "disabled"} title="Target Friendly Dragon model gains an Activation Counter">Awakening (4)</button>
-    <button class="btn small" data-${attr}="${key}:-1" ${p >= 1 ? "" : "disabled"} title="Target Friendly Shisai model gains a Virtue Token">Object of Devotion (1)</button></div>`;
+  const p = c.pool || 0, { rules, feats } = communalParts(c.text || "");
+  return `<article class="m communal">
+    <div class="m-head"><div class="m-name"><span class="seal">龍</span>${esc(c.name)}</div><span class="pill xwhere">Communal card</span></div>
+    <div class="track k"><span class="track-label">Ki</span>${poolPips(c, attr, key)}<span class="track-val num"><b>${p}</b></span>
+      <span class="pool-btns"><button class="btn small" data-${attr}="${key}:-1" ${p ? "" : "disabled"}>−1</button><button class="btn small" data-${attr}="${key}:1">+1</button></span></div>
+    <h4 class="c-h">Unique effect</h4><ul class="c-rules">${rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${feats.length ? `<h4 class="c-h">Ki feats</h4>${feats.map(f => `<div class="c-feat"><button class="feat" data-${attr}="${key}:-${f.c}" ${p >= f.c ? "" : "disabled"}><span class="cost">${f.c}</span>${esc(f.n)}</button><div><span class="muted">${esc(f.meta)}</span><p>${esc(f.d)}</p></div></div>`).join("")}` : ""}
+  </article>`;
 }
-/* Ki line for a model that uses the pool */
-const poolLine = (d, cards) => `<div class="track k"><span class="track-label">Ki</span><span class="pool-note">On ${esc(communalCard(cards).name)}: <b class="num">${communalCard(cards).pool || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>`;
+/* Ki line on a model that uses the pool: the same count, changed from here too */
+const poolLine = (d, cards, attr, key) => { const c = communalCard(cards);
+  return `<div class="track k"><span class="track-label">Ki</span>${poolPips(c, attr, key)}<span class="track-val num"><b>${c.pool || 0}</b> +${+d.kiGen || 0}</span></div><p class="pool-note muted">Shared with ${esc(c.name)}: spending here takes it off the card.</p>`; };
 const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class="pill xwhere elsewhere">Elsewhere</span>` : m.flyIn && m.flyIn !== true ? `<span class="pill xwhere">Flew in turn ${m.flyIn}</span>` : "")
   : isMizuko(m) && !formDead(m) ? `<span class="pill xwhere">${m.dragonGone ? "Mizuko alone" : "Split from Shōgo-Ryu"}</span>` : "";
 
@@ -3198,7 +3222,14 @@ function bannerFoes(tm) {
   const s = findTM(tg, tm.id)[1]; if (!s) return null;
   return tg.sides[s === "F" ? "E" : "F"].models.filter(x => !xGone(x) && +xDef(x).rice > 10).map(x => xDef(x).name);
 }
-function xModelHTML(tm, side) {
+/* models of one side, killed ones last, with the communal card beside the models that use it */
+function xModelsHTML(S, sd) {
+  const ordered = [...S.models.filter(m => !xGone(m)), ...S.models.filter(xGone)], html = ordered.map(tm => xModelHTML(tm, S, sd));
+  const ci = S.cards.indexOf(communalCard(S.cards));
+  if (ci >= 0) { let at = -1; ordered.forEach((m, i) => { if (usesPool(xDef(m), S.cards) && (!xGone(m) || at < 0 || xGone(ordered[at]))) at = i; }); html.splice(at + 1, 0, communalHTML(S.cards[ci], "xpool", sd + ":" + ci)); }
+  return html.join("");
+}
+function xModelHTML(tm, side, sd) {
   const cards = side.cards, bst = bannerState(tm, side.models, true), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
   const weapons = (d.weapons || []).filter(x => !(!x.s && /,/.test(x.n)));
   const feats = (d.feats || []).map(f => {
@@ -3216,7 +3247,7 @@ function xModelHTML(tm, side) {
       <div><small>Mov</small><b class="num">${stat(st.mv, st.mvb)}</b></div><div><small>Ki</small><b class="num">${d.kiGen ?? "–"}/${d.kiCap ?? "–"}</b></div>
       <div><small>Size</small><b class="num">${esc(st.size || "–")}</b></div></div>
     <div class="track w"><span class="track-label">Wounds</span>${xPips(w, tm.dmg || 0, "w", tm.id)}<span class="track-val num"><b>${Math.max(0, w - (tm.dmg || 0))}</b>/${w}</span></div>
-    ${usesPool(d, cards) ? poolLine(d, cards) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
+    ${usesPool(d, cards) ? poolLine(d, cards, "xpool", sd + ":" + cards.indexOf(communalCard(cards))) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
     ${themeLine(d, tm, cards)}
     ${gone ? "" : bannerLine(bst, "xbanner", tm.id, bst && bst.on ? bannerFoes(tm) : null)}
     <div class="states">${xChips(tm)}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}</div>
@@ -3240,8 +3271,8 @@ function renderTest(id) {
     const S = tg.sides[s], up = S.models.filter(m => !xGone(m)).length, wd = S.models.reduce((a, m) => a + Math.min(m.dmg || 0, xW(m)), 0);
     return `<section class="xside ${s}">
       <div class="xside-h"><b>${esc(S.name)}</b><span>${up} of ${S.models.length} standing · ${wd} wounds taken</span></div>
-      ${[...S.models.filter(m => !xGone(m)), ...S.models.filter(xGone)].map(tm => xModelHTML(tm, S)).join("")}
-      ${S.cards.length ? `<div class="sec-h"><h2>Cards</h2></div>${S.cards.map((c, i) => `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-xcard="${s}:${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p>${communalHTML(c, "xpool", s + ":" + i)}</div></div>`).join("")}` : ""}
+      ${xModelsHTML(S, s)}
+      ${S.cards.length ? `<div class="sec-h"><h2>Cards</h2></div>${S.cards.map((c, i) => communalCard([c]) ? "" : `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-xcard="${s}:${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p></div></div>`).join("")}` : ""}
     </section>`;
   };
   const onTable = !!(tbl() && TBL.testId === tg.id), other = !!tbl() && !onTable, canLink = other && xCanLink(tg);
@@ -3798,7 +3829,8 @@ function renderPlay() {
   $("readyCount").textContent = `${live.length} of ${S.models.length} models standing`;
   $("woundTotal").textContent = `${S.models.reduce((a, m) => a + m.dmg, 0)} wounds taken`;
 
-  $("models").innerHTML = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))].map(m => {
+  const ordered = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))];
+  const mhtml = ordered.map(m => {
     const bst = bannerState(m, S.models, false), d = bannerDef(themeDef(fixDef(m.def), m, S.cards), bst), dead = !alive(m);
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
@@ -3826,7 +3858,7 @@ function renderPlay() {
     return `<article class="m ${dead ? "dead" : ""} ${ls ? "on-ls" : ""}">
       <div class="m-head"><div class="m-name">${avatar(d)}${esc(d.name)}${d.group ? "<small>Group</small>" : ""}${eqNames.length ? `<span class="m-eq">${eqNames.map(n => { const off = (m.discarded || {})[n]; return `<button class="eq-tag ${off ? "off" : ""}" data-eqtoggle="${esc(n)}" data-m="${m.id}" aria-pressed="${off ? "true" : "false"}" title="${off ? "Discarded. Tap to restore" : "Tap when discarded"}">${esc(n)}</button>`; }).join("")}</span>` : ""}</div>${pills}</div>
       <div class="track w"><span class="track-label">Wounds</span>${pips(d.w, m.dmg, "w", m.id)}<span class="track-val num"><b>${d.w - m.dmg}</b>/${d.w}</span></div>
-      ${usesPool(d, S.cards) ? poolLine(d, S.cards) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
+      ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
       <div class="states">${chipsFor(m)}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
@@ -3834,9 +3866,12 @@ function renderPlay() {
       <button class="more" data-detail="${m.id}">${openDetail.has(m.id) ? "Hide card ▴" : "Card details ▾"}</button>
       ${detail}
     </article>`;
-  }).join("") || `<p class="note">No models loaded. Open “Games &amp; warbands” below.</p>`;
+  });
+  { const ci = S.cards.indexOf(communalCard(S.cards));
+    if (ci >= 0) { let at = -1; ordered.forEach((m, i) => { if (usesPool(m.def, S.cards) && (alive(m) || at < 0 || !alive(ordered[at]))) at = i; }); mhtml.splice(at + 1, 0, communalHTML(S.cards[ci], "pool", ci)); } }
+  $("models").innerHTML = mhtml.join("") || `<p class="note">No models loaded. Open “Games &amp; warbands” below.</p>`;
 
-  $("cards").innerHTML = S.cards.map((c, i) => `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-cardcheck="${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p>${communalHTML(c, "pool", i)}</div></div>`).join("") || `<p class="note">No event, terrain or theme cards in this list.</p>`;
+  $("cards").innerHTML = S.cards.map((c, i) => communalCard([c]) ? "" : `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-cardcheck="${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p></div></div>`).join("") || `<p class="note">No event, terrain or theme cards in this list.</p>`;
 }
 
 function renderOpp() {

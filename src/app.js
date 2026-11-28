@@ -416,7 +416,8 @@ function renderPlay() {
   $("readyCount").textContent = `${live.length} of ${S.models.length} models standing`;
   $("woundTotal").textContent = `${S.models.reduce((a, m) => a + m.dmg, 0)} wounds taken`;
 
-  $("models").innerHTML = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))].map(m => {
+  const ordered = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))];
+  const mhtml = ordered.map(m => {
     const bst = bannerState(m, S.models, false), d = bannerDef(themeDef(fixDef(m.def), m, S.cards), bst), dead = !alive(m);
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
@@ -444,7 +445,7 @@ function renderPlay() {
     return `<article class="m ${dead ? "dead" : ""} ${ls ? "on-ls" : ""}">
       <div class="m-head"><div class="m-name">${avatar(d)}${esc(d.name)}${d.group ? "<small>Group</small>" : ""}${eqNames.length ? `<span class="m-eq">${eqNames.map(n => { const off = (m.discarded || {})[n]; return `<button class="eq-tag ${off ? "off" : ""}" data-eqtoggle="${esc(n)}" data-m="${m.id}" aria-pressed="${off ? "true" : "false"}" title="${off ? "Discarded. Tap to restore" : "Tap when discarded"}">${esc(n)}</button>`; }).join("")}</span>` : ""}</div>${pills}</div>
       <div class="track w"><span class="track-label">Wounds</span>${pips(d.w, m.dmg, "w", m.id)}<span class="track-val num"><b>${d.w - m.dmg}</b>/${d.w}</span></div>
-      ${usesPool(d, S.cards) ? poolLine(d, S.cards) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
+      ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
       <div class="states">${chipsFor(m)}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
@@ -452,9 +453,12 @@ function renderPlay() {
       <button class="more" data-detail="${m.id}">${openDetail.has(m.id) ? "Hide card ▴" : "Card details ▾"}</button>
       ${detail}
     </article>`;
-  }).join("") || `<p class="note">No models loaded. Open “Games &amp; warbands” below.</p>`;
+  });
+  { const ci = S.cards.indexOf(communalCard(S.cards));
+    if (ci >= 0) { let at = -1; ordered.forEach((m, i) => { if (usesPool(m.def, S.cards) && (alive(m) || at < 0 || !alive(ordered[at]))) at = i; }); mhtml.splice(at + 1, 0, communalHTML(S.cards[ci], "pool", ci)); } }
+  $("models").innerHTML = mhtml.join("") || `<p class="note">No models loaded. Open “Games &amp; warbands” below.</p>`;
 
-  $("cards").innerHTML = S.cards.map((c, i) => `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-cardcheck="${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p>${communalHTML(c, "pool", i)}</div></div>`).join("") || `<p class="note">No event, terrain or theme cards in this list.</p>`;
+  $("cards").innerHTML = S.cards.map((c, i) => communalCard([c]) ? "" : `<div class="card ${c.done ? "done" : ""}"><button class="check ${c.done ? "on" : ""}" data-cardcheck="${i}" aria-label="Mark ${esc(c.name)} as resolved">${c.done ? "✓" : ""}</button><div><span class="card-type">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.text)}</p></div></div>`).join("") || `<p class="note">No event, terrain or theme cards in this list.</p>`;
 }
 
 function renderOpp() {

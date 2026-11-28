@@ -84,17 +84,34 @@ function formSheet(s, attr) {
     ${s.elsewhere ? `<button class="btn primary" data-${attr}="flyin" data-fm="${s.id}">Fly in by Flank<small>Arrives this turn along a neutral edge you pick, 2 Activation Counters</small></button>` : ""}
     <button class="btn ${s.elsewhere ? "" : "primary"}" data-${attr}="rejoin" data-fm="${s.id}">Rejoin Mizuko<small>Mizuko &amp; Shōgo-Ryu replaces her with the dragon's wounds; hers stay on her card</small></button></div>`;
 }
-/* The communal card's pool and feats (on the card in the cards list) */
+/* The communal card (Communion with the Dragon) shown as a card of its own, like a model's, with the unique effect
+   and the Ki feats split out of its text. The pool is the one count shared by every Okami model. */
+function communalParts(text) {
+  const re = /([A-Z][A-Za-z' ]+?) \((\d+) Ki, ([^)]*)\): /g; const marks = []; let m;
+  while ((m = re.exec(text))) marks.push({ i: m.index, end: re.lastIndex, n: m[1], c: +m[2], meta: m[3] });
+  const head = marks.length ? text.slice(0, marks[0].i) : text;
+  return { rules: head.split(/(?<=\.)\s+(?=[A-Z])/).map(x => x.trim()).filter(Boolean),
+    feats: marks.map((k, j) => ({ n: k.n, c: k.c, meta: k.meta, d: text.slice(k.end, j + 1 < marks.length ? marks[j + 1].i : undefined).trim() })) };
+}
+/* pips for the pool: a tap on pip i sets the pool to i (or i+1 on an empty one); the delta is what the handlers take */
+function poolPips(c, attr, key) {
+  const p = c.pool || 0, n = Math.max(p, 8);
+  return `<div class="pips">${Array.from({ length: n }, (_, i) => `<button class="pip ${i < p ? "on" : ""}" data-${attr}="${key}:${(i < p ? i : i + 1) - p}" aria-label="Set Ki on the card to ${i < p ? i : i + 1}"></button>`).join("")}</div>`;
+}
 function communalHTML(c, attr, key) {
   if (!c || norm(c.name || "") !== COMMUNAL) return "";
-  const p = c.pool || 0;
-  return `<div class="pool"><span>Ki on this card <b class="num">${p}</b></span>
-    <button class="btn small" data-${attr}="${key}:-1" ${p ? "" : "disabled"}>−1</button><button class="btn small" data-${attr}="${key}:1">+1</button>
-    <button class="btn small" data-${attr}="${key}:-4" ${p >= 4 ? "" : "disabled"} title="Target Friendly Dragon model gains an Activation Counter">Awakening (4)</button>
-    <button class="btn small" data-${attr}="${key}:-1" ${p >= 1 ? "" : "disabled"} title="Target Friendly Shisai model gains a Virtue Token">Object of Devotion (1)</button></div>`;
+  const p = c.pool || 0, { rules, feats } = communalParts(c.text || "");
+  return `<article class="m communal">
+    <div class="m-head"><div class="m-name"><span class="seal">龍</span>${esc(c.name)}</div><span class="pill xwhere">Communal card</span></div>
+    <div class="track k"><span class="track-label">Ki</span>${poolPips(c, attr, key)}<span class="track-val num"><b>${p}</b></span>
+      <span class="pool-btns"><button class="btn small" data-${attr}="${key}:-1" ${p ? "" : "disabled"}>−1</button><button class="btn small" data-${attr}="${key}:1">+1</button></span></div>
+    <h4 class="c-h">Unique effect</h4><ul class="c-rules">${rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${feats.length ? `<h4 class="c-h">Ki feats</h4>${feats.map(f => `<div class="c-feat"><button class="feat" data-${attr}="${key}:-${f.c}" ${p >= f.c ? "" : "disabled"}><span class="cost">${f.c}</span>${esc(f.n)}</button><div><span class="muted">${esc(f.meta)}</span><p>${esc(f.d)}</p></div></div>`).join("")}` : ""}
+  </article>`;
 }
-/* Ki line for a model that uses the pool */
-const poolLine = (d, cards) => `<div class="track k"><span class="track-label">Ki</span><span class="pool-note">On ${esc(communalCard(cards).name)}: <b class="num">${communalCard(cards).pool || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>`;
+/* Ki line on a model that uses the pool: the same count, changed from here too */
+const poolLine = (d, cards, attr, key) => { const c = communalCard(cards);
+  return `<div class="track k"><span class="track-label">Ki</span>${poolPips(c, attr, key)}<span class="track-val num"><b>${c.pool || 0}</b> +${+d.kiGen || 0}</span></div><p class="pool-note muted">Shared with ${esc(c.name)}: spending here takes it off the card.</p>`; };
 const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class="pill xwhere elsewhere">Elsewhere</span>` : m.flyIn && m.flyIn !== true ? `<span class="pill xwhere">Flew in turn ${m.flyIn}</span>` : "")
   : isMizuko(m) && !formDead(m) ? `<span class="pill xwhere">${m.dragonGone ? "Mizuko alone" : "Split from Shōgo-Ryu"}</span>` : "";
 
