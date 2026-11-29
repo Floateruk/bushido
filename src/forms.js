@@ -118,6 +118,16 @@ const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class=
 /* Model types from the card (Samurai, Shisai, Dragon...), shown under the name */
 const typesLine = d => (d.types || []).length ? `<small class="m-types">${d.types.map(esc).join(" · ")}</small>` : "";
 
+/* Rice cost for game effects (zones, Vengeance [RC > 10]...): the printed cost, not a theme-discounted one (d.rc
+   holds the printed figure when they differ). Mizuko and Shōgo-Ryu (Sp/Su) use the card that has a cost. */
+function riceOf(m, models) {
+  const d = m.def || m, n = d.rc ?? d.rice;
+  if (/^\d+$/.test(String(n))) return +n;
+  const own = m.base || ((models || []).find(x => x.id === m.partOf) || {}).base;
+  return own && /^\d+$/.test(String(own.rc ?? own.rice)) ? +(own.rc ?? own.rice) : null;
+}
+const rcTag = (m, models) => { const r = riceOf(m, models); return r == null ? "" : `<span class="rc" title="Rice cost (printed)">RC <b class="num">${r}</b></span>`; };
+
 /* ---------- Passing the Night: Shame tokens and the theme's benefits ----------
    Models in a warband with the Passing the Night theme can carry Shame (one each, Ton any number; it is a
    state here). A Friendly Faction Samurai or Shisai with no Shame gains Fearless, Melee Boost (2), Spirit (+1),

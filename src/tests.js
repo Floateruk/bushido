@@ -201,7 +201,8 @@ function bannerTable(mid, bid) {
 function bannerFoes(tm) {
   const tg = curTest(); if (!tg) return null;
   const s = findTM(tg, tm.id)[1]; if (!s) return null;
-  return tg.sides[s === "F" ? "E" : "F"].models.filter(x => !xGone(x) && +xDef(x).rice > 10).map(x => xDef(x).name);
+  const foes = tg.sides[s === "F" ? "E" : "F"].models;
+  return foes.filter(x => !xGone(x) && (riceOf({ ...x, def: xDef(x) }, foes) || 0) > 10).map(x => xDef(x).name);
 }
 /* models of one side, killed ones last, with the communal card beside the models that use it */
 function xModelsHTML(S, sd) {
@@ -220,7 +221,7 @@ function xModelHTML(tm, side, sd) {
   const eqNames = [...weapons.filter(x => x.eq).map(x => x.n), ...(d.equip || []).map(e => e.n)];
   const open = xOpen.has(tm.id);
   return `<article class="m ${gone ? "dead" : ""} ${ls ? "on-ls" : ""}">
-    <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}</span>${typesLine(d)}</span>${eqNames.length ? `<span class="m-eq">${eqNames.map(n => `<span class="eq-tag">${esc(n)}</span>`).join("")}</span>` : ""}</div>
+    <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}</span>${typesLine(d)}</span>${eqNames.length ? `<span class="m-eq">${eqNames.map(n => `<span class="eq-tag">${esc(n)}</span>`).join("")}</span>` : ""}</div>${rcTag(tm, side.models)}
       ${(() => { const q = tableModel(tm.id); return q && !gone ? `<span class="pill xwhere ${q.where}">${WHERE[q.where] || ""}${q.where === "table" && q.act !== undefined ? ` · ${q.act} act` : ""}</span>` : formPill(tm); })()}
       ${gone ? `<span class="pill dead">Killed</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : ""}</div>
     <div class="statline xstat">
