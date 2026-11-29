@@ -429,7 +429,6 @@ const models = Object.assign({ "Mizuko & Shōgo-Ryu": combined }, {
   },
   "Ton": {
     "name": "Ton",
-    "rc": 14,
     "card": "Ton",
     "rice": 11,
     "stats": {

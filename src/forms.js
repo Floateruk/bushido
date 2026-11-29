@@ -118,15 +118,10 @@ const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class=
 /* Model types from the card (Samurai, Shisai, Dragon...), shown under the name */
 const typesLine = d => (d.types || []).length ? `<small class="m-types">${d.types.map(esc).join(" · ")}</small>` : "";
 
-/* Rice cost for game effects (zones, Vengeance [RC > 10]...): the printed cost, not a theme-discounted one (d.rc
-   holds the printed figure when they differ). Mizuko and Shōgo-Ryu (Sp/Su) use the card that has a cost. */
-function riceOf(m, models) {
-  const d = m.def || m, n = d.rc ?? d.rice;
-  if (/^\d+$/.test(String(n))) return +n;
-  const own = m.base || ((models || []).find(x => x.id === m.partOf) || {}).base;
-  return own && /^\d+$/.test(String(own.rc ?? own.rice)) ? +(own.rc ?? own.rice) : null;
-}
-const rcTag = (m, models) => { const r = riceOf(m, models); return r == null ? "" : `<span class="rc" title="Rice cost (printed)">RC <b class="num">${r}</b></span>`; };
+/* Rice cost as printed on the card. Mizuko and Shōgo-Ryu only have one while combined (23); split, each shows "Su". */
+function riceOf(m) { const n = (m.def || m).rice; return /^\d+$/.test(String(n)) ? +n : null; }
+const rcTag = m => { const r = riceOf(m), part = m.base || m.partOf;
+  return r == null && !part ? "" : `<span class="rc" title="Rice cost on the card">RC <b class="num">${r == null ? "Su" : r}</b></span>`; };
 
 /* ---------- Passing the Night: Shame tokens and the theme's benefits ----------
    Models in a warband with the Passing the Night theme can carry Shame (one each, Ton any number; it is a
@@ -199,7 +194,7 @@ function bannerDef(d, st) {
   const o = JSON.parse(JSON.stringify(d));
   o.traits = [o.traits, BANNER_TRAIT].filter(Boolean).join(", ");
   /* Vengeance: melee weapons gain Brutal (+1) and +1 Melee Strength against the descriptor; it stacks with the theme's +1 */
-  o.weapons = (o.weapons || []).map(w => w.range ? w : { ...w, s: (n => (n >= 0 ? "+" : "") + n)((parseInt(w.s, 10) || 0) + 1), vs: true });
+  o.weapons = (o.weapons || []).map(w => w.range ? w : { ...w, s: (n => (n >= 0 ? "+" : "") + n)((parseInt(w.s, 10) || 0) + 1) });
   return o;
 }
 /* The line on the card; attr is the data attribute the screen listens for; foes are qualifying enemy names */

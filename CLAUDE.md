@@ -14,9 +14,8 @@ Pushing to `main` publishes it to https://floateruk.github.io/bushido/ within a 
   - `seed.json`: card library and three starter lists bundled into the app.
   - `build.py`: run `python3 src/build.py` from the repo root to regenerate `index.html`.
   - Model card data (system design, keep for every model and list): `types` (the card's Type line, e.g. ["Samurai", "Shamed", "Takashi"]),
-    shown under the name (`typesLine`) and used by rules that name a type (theme benefits, banner, Believer...); `rice` (the cost paid) and, when a
-    theme or rule changes what is paid, `rc` with the printed cost. The card header shows "RC n" (`rcTag`/`riceOf` in forms.js: printed cost, or
-    for Sp/Su forms the card that has one), which is what game effects such as zones and Vengeance [RC > 10] use. Lists imported from newrecruit
+    shown under the name (`typesLine`) and used by rules that name a type (theme benefits, banner, Believer...); `rice` (the cost printed on the card).
+    The card header shows "RC n" (`rcTag`/`riceOf` in forms.js); Mizuko and Shōgo-Ryu have a cost only while combined (23), split each shows "RC Su". Lists imported from newrecruit
     PDFs have no types yet (the parser stops at the Categories footer): add them in a `cards/*.js` set or teach the parser.
   - `cards/*.js`: card sets transcribed by hand (e.g. from card images) for lists whose PDF lacks rules.
     `node src/build_seed.js` merges them into `seed.json` (a set's `list` becomes a ready-made warband; its models can also be library cards, with per-model overrides such as rice or name); bump `SEED_REV` there when card data changes,
