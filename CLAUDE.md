@@ -59,6 +59,11 @@ Pushing to `main` publishes it to https://floateruk.github.io/bushido/ within a 
   The Dragon Banner (Hida's equipment): Samurai/Ashigaru cards get a "Sees the banner" switch (`bannerState`, `bannerDef`, `bannerLine`)
   that adds Vengeance [Enemy models with RC > 10]; on a Table made from the test it is worked out from the board instead
   (`bannerTable` in tests.js: Hida within 6" of an enemy, LoS with Hida as Medium and the model Aware).
+  Attached cards (Enhancement/Equipment, `attachTags`, `attachSheetHTML`, `attachFlip`, `attachAfterFeat`): each is an underlined tag on the
+  model's card (My lists, Testing lists, the Table's Selected panel) that opens the card with Discard / Restore. Discards are `discarded: {name: 1}` on
+  the model (on the Table: the linked test's model, else the token); a discarded card's feats (`from`) are disabled (`featOff`). Card data in
+  `cards/*.js` `equip`: `kind`, `rice`, `discardWhen` (button label, e.g. Hotai's Coin "Re-rolled a 1"), and a feat with `discards: true`
+  (Vial of Raijin's Breath) discards its card when used; `note` is added to the toast. Cards printed "Sp" show "RC Sp" (`riceNote` as the tooltip).
 - `src/tests.js`: Testing lists (`tests`, `test:<id>`): two warbands side by side with full cards, wounds, Ki, feats,
   states and cards (step 1); the Table setup picks a test (step 2). A test shows the table's turn, SP, VP and where each model is; "Generate Ki" runs Ki Generation by hand; an unlinked table with the same models can be linked (matched by name). Saved in `bushido-tests-v1` and synced as
   `groups/{code}/tests/{id}`, merged per model by its `u` timestamp so tablet and laptop can edit at once.

@@ -422,20 +422,19 @@ function renderPlay() {
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
     const feats = d.feats.map(f => {
-      const used = f.lim && m.used[f.n];
-      const can = !dead && !used && kiAvail(m, S.cards) >= kiCost(f) && !(f.n === "Fly High" && S.phase !== "main") && !(f.n === "Eight Petal Comet" && S.phase !== "start") && !(shameFeat(f) && !m.states.Shame);
-      return `<button class="feat ${used ? "used" : ""}" data-feat="${esc(f.n)}" data-m="${m.id}" ${can ? "" : "disabled"} title="${esc(f.d)}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
+      const used = f.lim && m.used[f.n], gone = featOff(m, f);
+      const can = !dead && !used && !gone && kiAvail(m, S.cards) >= kiCost(f) && !(f.n === "Fly High" && S.phase !== "main") && !(f.n === "Eight Petal Comet" && S.phase !== "start") && !(shameFeat(f) && !m.states.Shame);
+      return `<button class="feat ${used ? "used" : ""} ${gone ? "eq-gone" : ""}" data-feat="${esc(f.n)}" data-m="${m.id}" ${can ? "" : "disabled"} title="${esc(f.d)}${f.from ? ` (${esc(f.from)})` : ""}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
     }).join("");
     const st = d.stats;
     d.weapons = d.weapons.filter(w => !(!w.s && /,/.test(w.n)));
-    const eqNames = [...d.weapons.filter(w => w.eq).map(w => w.n), ...(d.equip || []).map(e => e.n)];
     const detail = openDetail.has(m.id) ? `<div class="detail">
       <div class="statline">
         <div><small>Mel</small><b class="num">${stat(st.mp, st.mb)}</b></div><div><small>Rng</small><b class="num">${stat(st.rp, st.rb)}</b></div>
         <div><small>Mov</small><b class="num">${stat(st.mv, st.mvb)}</b></div><div><small>Ki</small><b class="num">${d.kiGen}/${d.kiCap}</b></div>
         <div><small>Base</small><b class="num">${esc((st.size || "").replace(/^\w+\s*/, "") || "–")}</b></div></div>
       ${d.weapons.length ? `<div><h4>Weapons</h4>${d.weapons.map(w => `<div class="wpn"><b>${esc(w.n)} ${esc(w.s)}${w.range ? ` · ${esc(w.range)}"` : ""}${w.eq ? '<span class="eq">Equip</span>' : ""}</b><em>${ruleList(w.t)}</em></div>`).join("")}</div>` : ""}
-      ${(d.equip || []).length ? `<div><h4>Equipment</h4>${d.equip.map(e => `<p class="${(m.discarded || {})[e.n] ? "eq-off" : ""}"><b>${esc(e.n)}</b>${(m.discarded || {})[e.n] ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
+      ${(d.equip || []).length ? `<div><h4>Attached cards</h4>${d.equip.map(e => `<p class="${eqOff(m, e.n) ? "eq-off" : ""}"><button class="rule" data-eqcard="${esc(e.n)}" data-m="${m.id}">${esc(e.n)}</button>${eqOff(m, e.n) ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
       ${d.traits ? `<div><h4>Traits</h4>${traitBlock(d.traits, "")}</div>` : ""}
       ${d.feats.length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki, ${esc(f.tm)}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
       ${d.notes.length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d)}</p>`).join("")}</div>` : ""}
@@ -443,7 +442,7 @@ function renderPlay() {
       <p class="tap-hint">Underlined rules open their definition.</p>
     </div>` : "";
     return `<article class="m ${dead ? "dead" : ""} ${ls ? "on-ls" : ""}">
-      <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}${d.group ? "<small>Group</small>" : ""}</span>${typesLine(d)}</span>${eqNames.length ? `<span class="m-eq">${eqNames.map(n => { const off = (m.discarded || {})[n]; return `<button class="eq-tag ${off ? "off" : ""}" data-eqtoggle="${esc(n)}" data-m="${m.id}" aria-pressed="${off ? "true" : "false"}" title="${off ? "Discarded. Tap to restore" : "Tap when discarded"}">${esc(n)}</button>`; }).join("")}</span>` : ""}</div>${rcTag(m)}${pills}</div>
+      <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}${d.group ? "<small>Group</small>" : ""}</span>${typesLine(d)}</span>${attachTags(m, d, `data-m="${m.id}"`)}</div>${rcTag(m)}${pills}</div>
       <div class="track w"><span class="track-label">Wounds</span>${pips(d.w, m.dmg, "w", m.id)}<span class="track-val num"><b>${d.w - m.dmg}</b>/${d.w}</span></div>
       ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards)}
@@ -756,12 +755,16 @@ document.addEventListener("click", e => {
   if (ds.st) { const m = find(ds.m); if (+ds.d > 0) { const no = stateRefused(m, ds.st); if (no) return toast(no); } return mutate(() => { const n = (m.states[ds.st] || 0) + +ds.d; if (n <= 0) { delete m.states[ds.st]; openChip = null; } else m.states[ds.st] = n; }); }
   if (ds.feat) {
     const m = find(ds.m), f = m.def.feats.find(x => x.n === ds.feat);
-    mutate(() => { if (!xCost(f)) kiSpend(m, S.cards, f.c); if (f.lim) m.used[f.n] = f.lim; useShameFeat(m, f); if (f.n === "Fly High" && isCombined(m)) formSplit(S, m, newModel); });
+    if (featOff(m, f)) return toast(`${f.from} has been discarded.`);
+    let eqNote = "";
+    mutate(() => { if (!xCost(f)) kiSpend(m, S.cards, f.c); if (f.lim) m.used[f.n] = f.lim; useShameFeat(m, f); eqNote = attachAfterFeat(m, f); if (f.n === "Fly High" && isCombined(m)) formSplit(S, m, newModel); });
+    if (eqNote) return toast(`${m.def.name}: ${f.n} (−${f.c} Ki).${eqNote}`, true);
     if (f.n === "Fly High" && isMizuko(m)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.", true);
     if (f.n === "Eight Petal Comet" && m.partOf) return sheet(formSheet(m, "form")); return toast(xCost(f) ? `${m.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${m.def.name}: ${f.n} (−${f.c} Ki)`, true); }
   if (ds.detail) { openDetail.has(ds.detail) ? openDetail.delete(ds.detail) : openDetail.add(ds.detail); return render(); }
   if (ds.rule) return glossSheet(ds.rule);
-  if (ds.eqtoggle) { const m = find(ds.m), n = ds.eqtoggle; let off; mutate(() => { m.discarded = m.discarded || {}; off = !m.discarded[n]; if (off) m.discarded[n] = 1; else delete m.discarded[n]; }); return toast(off ? `${n} discarded` : `${n} restored`, true); }
+  if (ds.eqcard && ds.m) { const m = find(ds.m); return m && sheet(attachSheetHTML(m, m.def, ds.eqcard, `data-m="${m.id}"`)); }
+  if (ds.eqflip && ds.m) { const m = find(ds.m), n = ds.eqflip; if (!m) return; closeSheet(); let off; mutate(() => { off = attachFlip(m, n); }); return toast(off ? `${n} discarded` : `${n} restored`, true); }
   if (ds.cardcheck !== undefined) return mutate(() => { S.cards[+ds.cardcheck].done = !S.cards[+ds.cardcheck].done; });
   if (ds.form) {
     const s = find(ds.fm); closeSheet(); if (!s) return;

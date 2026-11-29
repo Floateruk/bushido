@@ -123,7 +123,7 @@ function modelCardHTML(m, side) {
       <div><small>Wds</small><b class="num">${d.w ?? "–"}</b></div></div>
     ${st.size ? `<p class="tsmall"><b>Size &amp; base:</b> ${esc(st.size)}${d.rice != null ? ` · ${esc(String(d.rice))} Rice` : ""}</p>` : ""}
     ${weapons.length ? `<div><h4>Weapons</h4>${weapons.map(w => `<div class="wpn"><b>${esc(w.n)} ${esc(w.s || "")}${w.range ? ` · ${esc(w.range)}"` : ""}${w.eq ? '<span class="eq">Equip</span>' : ""}</b><em>${ruleList(w.t || "")}</em></div>`).join("")}</div>` : ""}
-    ${(d.equip || []).length ? `<div><h4>Equipment</h4>${d.equip.map(e => `<p><b>${esc(e.n)}</b>: ${esc(e.d)}</p>`).join("")}</div>` : ""}
+    ${(d.equip || []).length ? `<div><h4>Attached cards</h4>${d.equip.map(e => `<p><button class="rule" data-eqcard="${esc(e.n)}" data-tid="${m.id}">${esc(e.n)}</button>: ${esc(e.d)}</p>`).join("")}</div>` : ""}
     ${d.traits ? `<div><h4>Traits</h4><p>${ruleList(d.traits)}</p></div>` : ""}
     ${(d.feats || []).length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki${f.tm ? ", " + esc(f.tm) : ""}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
     ${(d.notes || []).length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d)}</p>`).join("")}</div>` : ""}
@@ -142,6 +142,15 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   const d = t.dataset;
   if (d.tact) return spendAct(d.id, +d.tact);
+  if (d.tid && (d.eqcard || d.eqflip)) {
+    /* Attached cards: discards are kept on the linked test's model, or on the table token when not linked */
+    const [m, side] = findModel(d.tid); if (!m) return;
+    const tm = linkedTM(m), who = tm || m, def = cardOf(m, side); if (!def) return;
+    if (d.eqcard) return sheet(attachSheetHTML(who, def, d.eqcard, `data-tid="${m.id}"`));
+    closeSheet(); const off = attachFlip(who, d.eqflip);
+    if (tm) touchTest(linkedTest(), tm); tSave(); renderTable();
+    return toast(off ? `${d.eqflip} discarded` : `${d.eqflip} restored`);
+  }
   if (d.tactgroup) { const [m] = findModel(d.id); if (!m) return; for (const x of [m, ...groupMates(m)]) x.act = Math.max(0, Math.min(9, actsLeft(x) + +d.tactgroup)); tSave(); return renderTable(); }
   if (d.tscore) { const P = playState(); P[d.tscore][d.side] = Math.max(0, P[d.tscore][d.side] + +d.d); tSave(); return renderTable(); }
   if (d.tnextturn !== undefined) {

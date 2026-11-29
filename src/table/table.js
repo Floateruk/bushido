@@ -522,6 +522,7 @@ function selectedHTML() {
       <p>${m.size} · ${m.base}mm base · facing ${Math.round(m.facing)}°${m.where === "table" ? ` · at (${r1(m.x)}, ${r1(m.y)})` : ""}</p>
       ${probs.map(p => `<p class="warn">⚠ ${esc(p)}</p>`).join("")}
       ${actHTML(m)}
+      ${(() => { const d = cardOf(m, side); const h = d ? attachTags(linkedTM(m) || m, d, `data-tid="${m.id}"`) : ""; return h ? `<div class="tsmall"><b>Attached cards</b> ${h}</div>` : ""; })()}
       ${modelStates(m).length ? `<p class="tsmall"><b>States</b> ${modelStates(m).map(([k, c]) => esc(k) + (c > 1 ? " ×" + c : "")).join(", ")}</p>` : ""}
       ${btb.length ? `<p><b>Base to base</b> with ${btb.map(([o, s]) => `<span class="${s === side ? "" : "btb-foe"}">${esc(o.name)}</span>`).join(", ")}</p>` : ""}${rel}
       ${ghostRelevant(m, side) ? `<label class="inline tsmall"><input type="checkbox" data-tghost="${m.id}" ${isGhost(m, side) ? "checked" : ""}> Moves through models and terrain (Cloudwalk, Intangible)</label>` : ""}

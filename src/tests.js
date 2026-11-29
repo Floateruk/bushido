@@ -214,13 +214,12 @@ function xModelHTML(tm, side, sd) {
   const cards = side.cards, bst = bannerState(tm, side.models, true), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
   const weapons = (d.weapons || []).filter(x => !(!x.s && /,/.test(x.n)));
   const feats = (d.feats || []).map(f => {
-    const used = f.lim && (tm.used || {})[f.n], can = !gone && !used && kiAvail(tm, cards) >= kiCost(f) && !(shameFeat(f) && !(tm.states || {}).Shame);
-    return `<button class="feat ${used ? "used" : ""}" data-xfeat="${esc(f.n)}" data-xm="${tm.id}" ${can ? "" : "disabled"} title="${esc(f.d || "")}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
+    const used = f.lim && (tm.used || {})[f.n], off = featOff(tm, f), can = !gone && !used && !off && kiAvail(tm, cards) >= kiCost(f) && !(shameFeat(f) && !(tm.states || {}).Shame);
+    return `<button class="feat ${used ? "used" : ""} ${off ? "eq-gone" : ""}" data-xfeat="${esc(f.n)}" data-xm="${tm.id}" ${can ? "" : "disabled"} title="${esc(f.d || "")}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
   }).join("");
-  const eqNames = [...weapons.filter(x => x.eq).map(x => x.n), ...(d.equip || []).map(e => e.n)];
   const open = xOpen.has(tm.id);
   return `<article class="m ${gone ? "dead" : ""} ${ls ? "on-ls" : ""}">
-    <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}</span>${typesLine(d)}</span>${eqNames.length ? `<span class="m-eq">${eqNames.map(n => `<span class="eq-tag">${esc(n)}</span>`).join("")}</span>` : ""}</div>${rcTag(tm)}
+    <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}</span>${typesLine(d)}</span>${attachTags(tm, { ...d, weapons }, `data-xm="${tm.id}"`)}</div>${rcTag(tm)}
       ${(() => { const q = tableModel(tm.id); return q && !gone ? `<span class="pill xwhere ${q.where}">${WHERE[q.where] || ""}${q.where === "table" && q.act !== undefined ? ` · ${q.act} act` : ""}</span>` : formPill(tm); })()}
       ${gone ? `<span class="pill dead">Killed</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : ""}</div>
     <div class="statline xstat">
@@ -237,7 +236,7 @@ function xModelHTML(tm, side, sd) {
     <button class="more" data-xdetail="${tm.id}">${open ? "Hide card ▴" : "Full card ▾"}</button>
     ${open ? `<div class="detail">
       ${weapons.length ? `<div><h4>Weapons</h4>${weapons.map(x => `<div class="wpn"><b>${esc(x.n)} ${esc(x.s || "")}${x.range ? ` · ${esc(x.range)}"` : ""}${x.eq ? '<span class="eq">Equip</span>' : ""}</b><em>${ruleList(x.t || "")}</em></div>`).join("")}</div>` : ""}
-      ${(d.equip || []).length ? `<div><h4>Equipment</h4>${d.equip.map(e => `<p><b>${esc(e.n)}</b>: ${esc(e.d)}</p>`).join("")}</div>` : ""}
+      ${(d.equip || []).length ? `<div><h4>Attached cards</h4>${d.equip.map(e => `<p class="${eqOff(tm, e.n) ? "eq-off" : ""}"><button class="rule" data-eqcard="${esc(e.n)}" data-xm="${tm.id}">${esc(e.n)}</button>${eqOff(tm, e.n) ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
       ${(d.feats || []).length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki${f.tm ? ", " + esc(f.tm) : ""}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
       ${(d.notes || []).length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d)}</p>`).join("")}</div>` : ""}
       ${(d.immune || []).length ? `<div><h4>Immune to</h4><p>${d.immune.join(", ")}</p></div>` : ""}
@@ -337,10 +336,15 @@ document.addEventListener("click", e => {
     xChange(tg, tm, () => { tm[f] = next; if (f === "dmg" && next < xW(tm)) tm.removed = false; if (f === "dmg") { const sd = findTM(tg, tm.id)[1]; fnotes = formAfterDamage(tg.sides[sd]); fnotes.length && touchTest(tg); } });
     return fnotes.length ? toast(fnotes.join(" ")) : undefined;
   }
+  if (d.eqcard && tm) return sheet(attachSheetHTML(tm, tm.def, d.eqcard, `data-xm="${tm.id}"`));
+  if (d.eqflip && tm) { closeSheet(); let off; xChange(tg, tm, () => { off = attachFlip(tm, d.eqflip); }); return toast(off ? `${d.eqflip} discarded` : `${d.eqflip} restored`); }
   if (d.xfeat && tm) {
     const f = (tm.def.feats || []).find(x => x.n === d.xfeat); if (!f) return;
+    if (featOff(tm, f)) return toast(`${f.from} has been discarded.`);
     const side = tg.sides[findTM(tg, tm.id)[1]], now = Date.now();
+    let eqNote = "";
     xChange(tg, tm, () => {
+      eqNote = attachAfterFeat(tm, f);
       if (!xCost(f)) kiSpend(tm, side.cards, f.c);
       if (f.lim) { tm.used = tm.used || {}; tm.used[f.n] = f.lim; }
       useShameFeat(tm, f);
@@ -348,6 +352,7 @@ document.addEventListener("click", e => {
     });
     if (f.n === "Fly High" && isMizuko(tm)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.");
     if (f.n === "Eight Petal Comet" && tm.partOf) return sheet(formSheet(tm, "xform"));
+    if (eqNote) return toast(`${tm.def.name}: ${f.n} (−${f.c} Ki).${eqNote}`);
     return toast(xCost(f) ? `${tm.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${tm.def.name}: ${f.n} (−${f.c} Ki)`);
   }
   if (d.xbanner) { const [bm] = findTM(tg, d.xbanner); if (bm) return xChange(tg, bm, () => { bm.banner = !bm.banner; }); }

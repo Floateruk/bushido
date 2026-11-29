@@ -2,7 +2,7 @@
    Run from the repo root:  node src/build_seed.js && python3 src/build.py
    Bump SEED_REV when card data changes, so installed apps apply it on next open. */
 const fs = require("fs"), path = require("path");
-const SEED_REV = 11;
+const SEED_REV = 12;
 const seedPath = path.join(__dirname, "seed.json");
 const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
@@ -16,7 +16,7 @@ for (const file of fs.readdirSync(path.join(__dirname, "cards")).filter(f => f.e
   for (const [name, m] of Object.entries(set.models))
     seed.lib.cards[norm(name)] = { kind: "profile", title: name, rice: m.rice, role: "Faction Profile Cards", models: [m], equip: [] };
   for (const e of set.equip || []) {
-    const entry = e.feat ? { n: e.n, d: e.d, feat: e.feat } : { n: e.n, d: e.d };
+    const { alias, ...entry } = e;  /* n, d, and optional kind, rice, cycle, discardWhen, feat */
     for (const key of [e.n, ...(e.alias || [])]) seed.lib.equip[norm(key)] = entry;
   }
   for (const c of set.cards || [])
@@ -34,7 +34,7 @@ for (const file of fs.readdirSync(path.join(__dirname, "cards")).filter(f => f.e
     d.equip = [];
     for (const n of eqs) {
       const e = set.equip.find(x => x.n === n);
-      d.equip.push({ n: e.n, d: e.d });
+      const { alias, feat, ...card } = e; d.equip.push(card);
       if (e.feat) d.feats.push({ ...e.feat, n: e.feat.n, from: e.n });
     }
     return d;

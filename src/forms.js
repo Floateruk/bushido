@@ -120,8 +120,47 @@ const typesLine = d => (d.types || []).length ? `<small class="m-types">${d.type
 
 /* Rice cost as printed on the card. Mizuko and Shōgo-Ryu only have one while combined (23); split, each shows "Su". */
 function riceOf(m) { const n = (m.def || m).rice; return /^\d+$/.test(String(n)) ? +n : null; }
-const rcTag = m => { const r = riceOf(m), part = m.base || m.partOf;
+const rcTag = m => { const r = riceOf(m), part = m.base || m.partOf, raw = String((m.def || m).rice ?? "");
+  /* Cards printed with a special cost (the princesses' "Sp": Sisterhood, 36 for all three) show it as printed */
+  if (r == null && !part && /^[A-Za-z]{2}$/.test(raw)) return `<span class="rc" title="${esc((m.def || m).riceNote || "Special rice cost on the card")}">RC <b class="num">${esc(raw)}</b></span>`;
   return r == null && !part ? "" : `<span class="rc" title="Rice cost on the card">RC <b class="num">${r == null ? "Su" : r}</b></span>`; };
+
+/* ---------- Attached cards: Enhancement and Equipment cards on a model ----------
+   Each attached card is an underlined tag on the model's card (My lists, Testing lists, Table) that opens the card:
+   its type, rice, text, and Discard / Restore. A discarded card is struck through and its Ki feats can't be used.
+   Card data (src/cards/*.js `equip`): kind ("Equipment" or "Enhancement"), rice, cycle, discardWhen (shown on the
+   button, e.g. Hotai's Coin "Re-rolled a 1"), and a feat whose `discards: true` discards the card when used
+   (Vial of Raijin's Breath). Discards live on the model as `discarded: {name: 1}`. */
+const attachNames = d => [...(d.weapons || []).filter(w => w.eq).map(w => w.n), ...(d.equip || []).map(e => e.n)];
+const eqOff = (m, n) => !!((m && m.discarded) || {})[n];
+const featOff = (m, f) => !!(f && f.from && eqOff(m, f.from));
+function attachTags(m, d, attrs) {
+  const names = attachNames(d); if (!names.length) return "";
+  return `<span class="m-eq">${names.map(n => { const off = eqOff(m, n);
+    return `<button class="eq-tag rule ${off ? "off" : ""}" data-eqcard="${esc(n)}" ${attrs} title="${off ? "Discarded. Tap to see the card" : "Tap to see the card"}">${esc(n)}</button>`; }).join("")}</span>`;
+}
+function attachSheetHTML(m, d, n, attrs) {
+  const e = (d.equip || []).find(x => x.n === n), w = (d.weapons || []).find(x => x.eq && x.n === n);
+  const lib = (typeof LIB !== "undefined" && LIB.equip && LIB.equip[norm(n)]) || {};
+  const info = { ...lib, ...(e || {}) }, off = eqOff(m, n);
+  const kind = info.kind || (w ? "Equipment" : "Enhancement");
+  const meta = [kind, info.rice != null ? `${info.rice} Rice` : "", info.cycle ? `${info.cycle} cycle` : ""].filter(Boolean).join(" · ");
+  const feats = (d.feats || []).filter(f => f.from === n);
+  return `<h3>${esc(n)}</h3><p class="sub">${esc(meta)}${off ? " · <b>Discarded</b>" : ""}</p>
+    ${info.d ? `<p class="gloss">${esc(info.d)}</p>` : ""}
+    ${w ? `<div class="wpn"><b>${esc(w.n)} ${esc(w.s || "")}${w.range ? ` · ${esc(w.range)}"` : ""}</b><em>${ruleList(w.t || "")}</em></div>` : ""}
+    ${feats.map(f => `<p class="gloss"><b>${esc(f.n)}</b> (${f.c} Ki${f.tm ? ", " + esc(f.tm) : ""}${f.sub ? ", " + esc(f.sub) : ""}): ${esc(f.d)}</p>`).join("")}
+    <p class="tap-hint">${esc(m.def ? m.def.name : d.name)} · attached card</p>
+    <div class="sheet-actions"><button class="btn ${off ? "" : "danger"}" data-eqflip="${esc(n)}" ${attrs}>${off ? "Restore card" : info.discardWhen ? `${esc(info.discardWhen)}: discard` : "Discard card"}</button></div>`;
+}
+/* Flip a card between attached and discarded on model m; returns true when it is now discarded */
+function attachFlip(m, n) { m.discarded = m.discarded || {}; const off = !m.discarded[n]; if (off) m.discarded[n] = 1; else delete m.discarded[n]; return off; }
+/* After a feat is used: feats that discard their card (Vial of Raijin's Breath) do so. Returns a note for the toast. */
+function attachAfterFeat(m, f) {
+  if (!f || !f.discards || !f.from) return "";
+  m.discarded = m.discarded || {}; m.discarded[f.from] = 1;
+  return `${f.note ? " " + f.note + "." : ""} ${f.from} discarded.`;
+}
 
 /* ---------- Passing the Night: Shame tokens and the theme's benefits ----------
    Models in a warband with the Passing the Night theme can carry Shame (one each, Ton any number; it is a
