@@ -115,6 +115,9 @@ const poolLine = (d, cards, attr, key) => { const c = communalCard(cards);
 const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class="pill xwhere elsewhere">Elsewhere</span>` : m.flyIn && m.flyIn !== true ? `<span class="pill xwhere">Flew in turn ${m.flyIn}</span>` : "")
   : isMizuko(m) && !formDead(m) ? `<span class="pill xwhere">${m.dragonGone ? "Mizuko alone" : "Split from Shōgo-Ryu"}</span>` : "";
 
+/* Model types from the card (Samurai, Shisai, Dragon...), shown under the name */
+const typesLine = d => (d.types || []).length ? `<small class="m-types">${d.types.map(esc).join(" · ")}</small>` : "";
+
 /* ---------- Passing the Night: Shame tokens and the theme's benefits ----------
    Models in a warband with the Passing the Night theme can carry Shame (one each, Ton any number; it is a
    state here). A Friendly Faction Samurai or Shisai with no Shame gains Fearless, Melee Boost (2), Spirit (+1),
