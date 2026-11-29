@@ -185,6 +185,8 @@ function bannerDef(d, st) {
   if (!st || !st.on || (d.traits || "").includes(BANNER_TRAIT)) return d;
   const o = JSON.parse(JSON.stringify(d));
   o.traits = [o.traits, BANNER_TRAIT].filter(Boolean).join(", ");
+  /* Vengeance: melee weapons gain Brutal (+1) and +1 Melee Strength against the descriptor; it stacks with the theme's +1 */
+  o.weapons = (o.weapons || []).map(w => w.range ? w : { ...w, s: (n => (n >= 0 ? "+" : "") + n)((parseInt(w.s, 10) || 0) + 1), vs: true });
   return o;
 }
 /* The line on the card; attr is the data attribute the screen listens for; foes are qualifying enemy names */

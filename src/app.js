@@ -434,7 +434,7 @@ function renderPlay() {
         <div><small>Mel</small><b class="num">${stat(st.mp, st.mb)}</b></div><div><small>Rng</small><b class="num">${stat(st.rp, st.rb)}</b></div>
         <div><small>Mov</small><b class="num">${stat(st.mv, st.mvb)}</b></div><div><small>Ki</small><b class="num">${d.kiGen}/${d.kiCap}</b></div>
         <div><small>Base</small><b class="num">${esc((st.size || "").replace(/^\w+\s*/, "") || "–")}</b></div></div>
-      ${d.weapons.length ? `<div><h4>Weapons</h4>${d.weapons.map(w => `<div class="wpn"><b>${esc(w.n)} ${esc(w.s)}${w.range ? ` · ${esc(w.range)}"` : ""}${w.eq ? '<span class="eq">Equip</span>' : ""}</b><em>${ruleList(w.t)}</em></div>`).join("")}</div>` : ""}
+      ${d.weapons.length ? `<div><h4>Weapons</h4>${d.weapons.map(w => `<div class="wpn"><b>${esc(w.n)} ${esc(w.s)}${w.range ? ` · ${esc(w.range)}"` : ""}${w.eq ? '<span class="eq">Equip</span>' : ""}${w.vs ? '<span class="eq">vs RC &gt; 10</span>' : ""}</b><em>${ruleList(w.t)}</em></div>`).join("")}</div>` : ""}
       ${(d.equip || []).length ? `<div><h4>Equipment</h4>${d.equip.map(e => `<p class="${(m.discarded || {})[e.n] ? "eq-off" : ""}"><b>${esc(e.n)}</b>${(m.discarded || {})[e.n] ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
       ${d.traits ? `<div><h4>Traits</h4>${traitBlock(d.traits, "")}</div>` : ""}
       ${d.feats.length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki, ${esc(f.tm)}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
