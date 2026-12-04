@@ -319,11 +319,16 @@ function srLine(d, m, cards, ctx) {
     if (sk.recruited) bits.push("Eagle's Flight Defence (1)");
   }
   if (hasType(d, "loyal")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
+  const dg = Object.keys((m && m.states) || {}).find(k => /^Disguised\b/.test(k));
+  let dgLine = "";
+  if (dg) { const x = (dg.match(/\d+/) || ["?"])[0];
+    dgLine = (`Disguised (${x}): enemies with Ki 1 or less can't Target her or move into BtB with her; Ki 2+ must first pass a Ki Challenge Test (${x}), failing ends their activation; lost when she declares Melee, Ranged, Charge or Scenario, uses Bodyguard or is in a Melee Exchange (tap the chip to remove it).`); }
   if (virtueRange(d)) bits.push((m && m.used || {}).Virtue ? "Virtue Token given this turn" : `Virtue Token not given yet this turn (${virtueRange(d)[1]}")`);
   if (m && m.virtueFx) bits.push(m.virtueFx === "dodge" ? "Virtue: Dodge (1) and Ranged Defence (1) until the End Phase" : "Virtue: Endurance until the End Phase");
   ((m && m.poolFx) || []).forEach(x => bits.push(`${x.from}: +1 ${x.k === "rp" ? "Ranged" : "Melee"} Pool until the End Phase`));
   const txt = bits.filter(Boolean);
-  return txt.length ? `<p class="theme-line">The Shiho Return: ${txt.map(esc).join(" · ")} (shown on the card).</p>` : "";
+  return (txt.length ? `<p class="theme-line">The Shiho Return: ${txt.map(esc).join(" · ")} (shown on the card).</p>` : "")
+    + (dgLine ? `<p class="theme-line">${esc(dgLine)}</p>` : "");
 }
 /* Starting Phase reminders for a side with the theme (My lists and the Table) */
 function srStartNotes(turn) {
@@ -421,4 +426,12 @@ function poolDef(d, m, cards) {
   const o = JSON.parse(JSON.stringify(d)); o.stats = { ...o.stats };
   for (const x of fx) o.stats[x.k] = String((parseInt(o.stats[x.k], 10) || 0) + 1);
   return o;
+}
+
+/* States a model starts the game with from its attached cards (`startState`, today only the Shiho Errata
+   list's Straw Hat: Sayaka begins Disguised (2)). Used when a game or test is created. */
+function startStates(d) {
+  const st = {};
+  for (const e of (d && d.equip) || []) if (e.startState) st[e.startState] = 1;
+  return st;
 }

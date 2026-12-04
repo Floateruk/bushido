@@ -64,7 +64,7 @@ function newTest(fId, eId) {
   const side = id => {
     const w = WB[id];
     return { wbId: id, name: w.name, sub: w.sub || "",
-      models: w.models.map(d => ({ id: "x" + uid() + uid(), def: clone(d), dmg: 0, ki: 0, used: {}, states: {}, u: now })),
+      models: w.models.map(d => ({ id: "x" + uid() + uid(), def: clone(d), dmg: 0, ki: 0, used: {}, states: startStates(d), u: now })),
       cards: (w.cards || []).map(c => ({ name: c.name, type: c.type, text: c.text, done: false, u: now })) };
   };
   const tg = { id: "tg" + uid() + uid(), created: now, updated: now, name: `${WB[fId].name} vs ${WB[eId].name}`, sides: { F: side(fId), E: side(eId) } };

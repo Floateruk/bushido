@@ -98,7 +98,7 @@ const equip = [
     d: "One of the Attached model's Melee Weapons gains Pierce (2). Requirement [Samurai]" },
   { n: "Lord of the Jwar Isles", kind: "Enhancement", rice: 1, discardWhen: "Enemy failed the Ki test",
     d: "When an Enemy model that is not a Samurai or Ashigaru declares an action which will bring it into BtB with the Attached model, or Targets the Attached model with a Ranged Attack or Ki Feat, it must make a Ki Challenge Test (5). If the Enemy model is successful, resolve the action as normal. If unsuccessful, its activation ends before any movement, it removes an Activation Counter, and then this card is discarded. This is a Trap effect. Only one Trap effect may be declared once per activation. Requirement [Loyal & Samurai]" },
-  { n: "Straw Hat", kind: "Equipment", rice: 1, cycle: "Weeping Sky", adds: { traits: ["Disguised (2)"] },
+  { n: "Straw Hat", kind: "Equipment", rice: 1, cycle: "Weeping Sky", adds: { traits: ["Disguised (2)"] }, startState: "Disguised 2",
     d: "Attached model gains Disguised (2). Requirement [Loyal & Samurai] Exclusion [Hiroto]" },
   { n: "Talon Medallion", kind: "Equipment", rice: 1, discardWhen: "Ignored a Damage Roll",
     d: "The first Enemy Damage Roll, resulting from a Melee Exchange with the Attached model, where the individual dice values of the Damage Roll are the same number is ignored; then discard this card. Requirement [Loyal] (1 rice buys both copies.)" }

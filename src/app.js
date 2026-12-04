@@ -64,7 +64,7 @@ The Imperial March`;
 
 /* ---------- Building a game from a parsed PDF or a text list ---------- */
 const uid = () => Math.random().toString(36).slice(2, 8);
-const newModel = def => ({ id: uid(), def, dmg: 0, ki: 0, states: {}, used: {} });
+const newModel = def => ({ id: uid(), def, dmg: 0, ki: 0, states: startStates(def), used: {} });
 const equipToDef = (def, eqs) => {
   const d = JSON.parse(JSON.stringify(def));
   d.equip = [];
