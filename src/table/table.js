@@ -490,11 +490,34 @@ function scenarioCard(s) {
     <p class="tsrc">${s.source === "rulebook" ? "Rulebook R2" : "Tournament & Scenario Pack 2510.1"}</p>
   </div>`;
 }
+/* Cards of a side's warband (from the linked test, else the saved warband): The Shiho Return, Hidden Eyrie, Hidden Tunnel Entrance */
+function sideCards(side) {
+  const tg = typeof linkedTest === "function" ? linkedTest() : null;
+  if (tg && tg.sides[side]) return tg.sides[side].cards || [];
+  const wb = WB[TBL.sides[side].wbId]; return (wb && wb.cards) || [];
+}
+const sideHas = (side, name) => sideCards(side).some(c => c && norm(c.name || c.title || "") === name);
+/* The errata helpers (Tunnel button, Eyrie and opponent's-edge arrivals, later arrival turns) only for a side with the errata theme */
+const srSide = side => side && sideHas(side, SR);
+const OPP_EDGE = "opponent's edge", EYRIE = "Hidden Eyrie";
+/* Edges a Flank model may arrive on: neutral edges, the Hidden Eyrie, and (The Shiho Return, from turn 3) the opponent's edge */
+function flankEdges(m, side) {
+  const e = TBL.deployment === "baseline" ? ["left edge", "right edge"] : ["left edge", "top edge", "bottom edge", "right edge"];
+  if (srSide(side) && sideHas(side, "hidden eyrie")) e.push(EYRIE);
+  if (srSide(side) && (+m.flankTurn || 0) >= 3) e.push(OPP_EDGE);
+  return e;
+}
+/* Arrival turns: 2, 3 or 4 (unchanged for every list); in the Shiho Errata list a model tunnelled out during the game picks any later turn */
+function flankTurns(m, side) {
+  const now = srSide(side) && TBL.step === "play" ? playState().turn : 0;
+  const t = now ? Array.from({ length: Math.max(0, 7 - now) }, (_, i) => now + 1 + i) : [2, 3, 4];
+  return [...new Set([...t, +m.flankTurn || t[0]])].sort((a, b) => a - b);
+}
 function trayHTML(side) {
   const S = TBL.sides[side], s = SCN(TBL.scenarioId);
   const status = m => isGoneT(m) ? `<span class="warn">Killed</span>` : m.where === "table" ? (modelProblems(m, side).length ? `<span class="warn">Check</span>` : `<span class="okk">On table</span>`)
     : m.where === "elsewhere" ? `<span class="els">Elsewhere${m.flankTurn ? ` · Flank T${m.flankTurn} ${esc(m.flankEdge)}` : ""}</span>` : `<span class="muted">Not deployed</span>`;
-  const edgesFor = TBL.deployment === "baseline" ? ["left edge", "right edge"] : ["left edge", "top edge", "bottom edge", "right edge"];
+  const tunnel = TBL.step === "play" && srSide(side) && sideHas(side, "hidden tunnel entrance");
   return `<div class="tray ${side}">
     <div class="tray-h"><b>${side === "F" ? "Your warband" : "Opponent"}</b><span>${esc(S.name)}</span></div>
     ${S.models.map(m => `<div class="trow ${tSel && tSel.id === m.id ? "sel" : ""} ${tArm === m.id ? "armed" : ""}">
@@ -503,10 +526,11 @@ function trayHTML(side) {
       <div class="tacts">
         ${isGoneT(m) ? "" : m.where !== "table" ? `<button class="tbtn" data-tarm="${m.id}">${tArm === m.id ? "Click the table…" : "Place"}</button>` : `<button class="tbtn" data-ttray="${m.id}">Remove</button>`}
         ${isGoneT(m) ? "" : m.where !== "elsewhere" ? `<button class="tbtn" data-telse="${m.id}">${m.flank ? "Flank" : "Elsewhere"}</button>` : `<button class="tbtn" data-ttray="${m.id}">Back</button>`}
+        ${tunnel && m.where === "table" && !isGoneT(m) ? `<button class="tbtn" data-ttunnel="${m.id}" title="Hidden Tunnel Entrance (End Phase): Elsewhere, gains Flank, returns on a later turn. Not on a turn its zone or objective scores.">Tunnel</button>` : ""}
         ${s.vim ? `<button class="tbtn ${m.vim ? "on" : ""}" data-tvim="${m.id}" aria-pressed="${m.vim}">VIM</button>` : ""}
       </div>
-      ${m.where === "elsewhere" && m.flank ? `<div class="tflank">Arrives turn <select data-tfturn="${m.id}">${[...new Set([2, 3, 4, +m.flankTurn || 2])].sort((a, b) => a - b).map(n => `<option ${m.flankTurn == n ? "selected" : ""}>${n}</option>`).join("")}</select>
-        on <select data-tfedge="${m.id}">${edgesFor.map(e => `<option ${m.flankEdge === e ? "selected" : ""}>${e}</option>`).join("")}</select> <span class="muted">Hidden information</span></div>` : ""}
+      ${m.where === "elsewhere" && m.flank ? `<div class="tflank">Arrives turn <select data-tfturn="${m.id}">${flankTurns(m, side).map(n => `<option ${m.flankTurn == n ? "selected" : ""}>${n}</option>`).join("")}</select>
+        on <select data-tfedge="${m.id}">${flankEdges(m, side).map(e => `<option ${m.flankEdge === e ? "selected" : ""}>${e}</option>`).join("")}</select> <span class="muted">Hidden information</span></div>` : ""}
     </div>`).join("")}
     <div class="row"><button class="btn small" data-tauto="${side}">Deploy the rest in the zone</button></div>
   </div>`;
@@ -737,6 +761,21 @@ function rotateSel(by) {
   if (tSel.kind === "terrain") it.rot = (it.rot + by + 360) % 360;
   tSave(); redrawBoard();
 }
+/* A Flank model placed on the table. The Shiho Return: from turn 3 the first Loyal & Booted model arriving on the
+   opponent's edge each turn gains an extra Activation Counter; each Faction arrival lets an enemy take the facing test. */
+function flankArrives(m, side) {
+  const P = playState(), d = cardOf(m, side) || {}, notes = [];
+  if (srSide(side)) {
+    if (srFaction(d)) notes.push(`an enemy model takes a Ki Challenge Test (${4 + P.turn}); if it fails you may change its facing`);
+    const booted = /\bBooted\b/.test(d.traits || "");
+    if (m.flankEdge === OPP_EDGE && P.turn >= 3 && hasType(d, "loyal") && booted) {
+      P.srExtra = P.srExtra || {};
+      if (P.srExtra[side] !== P.turn) { P.srExtra[side] = P.turn; m.act = actsLeft(m) + 1; notes.push("first Loyal & Booted model on the opponent's edge this turn: +1 Activation Counter"); }
+    }
+    if (booted) notes.push("Booted: it may Walk now");
+  }
+  tMsg = notes.length ? `${m.name} arrives by Flank: ${notes.join("; ")}.` : "";
+}
 /* Keep the base on the table (a model moved past the edge stops when its base touches it) */
 function snapEdges(m) {
   m.x = Math.min(24 - m.r, Math.max(m.r, m.x)); m.y = Math.min(24 - m.r, Math.max(m.r, m.y));
@@ -749,6 +788,7 @@ function bindBoard() {
     if (tTool === "ruler") { tRuler = { a: p, b: p }; tDrag = { mode: "ruler" }; return redrawBoard(); }
     if (tArm) {
       const [m, side] = findModel(tArm);
+      if (m.where === "elsewhere" && m.flank && TBL.step === "play") flankArrives(m, side);
       Object.assign(m, { x: p.x, y: p.y, where: "table", facing: startFacing(p) });
       snapEdges(m); Object.assign(m, freeSpot(m, m)); tSel = { kind: "model", id: m.id }; tArm = null; tSave(); return renderTable();
     }
@@ -859,6 +899,8 @@ document.addEventListener("click", e => {
   if (d.tarm) { tArm = tArm === d.tarm ? null : d.tarm; tTool = null; return renderTable(); }
   if (d.ttray) { const [m] = findModel(d.ttray); m.where = "tray"; delete m.flankTurn; tSave(); return renderTable(); }
   if (d.telse) { const [m] = findModel(d.telse); m.where = "elsewhere"; if (m.flank) { m.flankTurn = 2; m.flankEdge = "left edge"; } tSave(); return renderTable(); }
+  if (d.ttunnel) { const [m] = findModel(d.ttunnel); Object.assign(m, { where: "elsewhere", flank: true, flankTurn: playState().turn + 1, flankEdge: m.flankEdge || "left edge", tunnelled: playState().turn });
+    tMsg = `${m.name} went down the tunnel: Elsewhere with Flank, back on turn ${m.flankTurn} (pick the turn and edge).`; tSave(); return renderTable(); }
   if (d.tstate) { const [m] = findModel(d.id); if (d.tstate === "aware") m.aware = !m.aware; else setTFlag(m, d.tstate); tSave(); return renderTable(); }
   if (d.tvim) { const [m, side] = findModel(d.tvim); const was = m.vim; TBL.sides[side].models.forEach(x => x.vim = false); m.vim = !was; if (m.vim) TBL.checks[8] = TBL.sides.F.models.some(x => x.vim) && TBL.sides.E.models.some(x => x.vim); tSave(); return renderTable(); }
   if (d.tauto) { autoDeploy(d.tauto); tSave(); return renderTable(); }

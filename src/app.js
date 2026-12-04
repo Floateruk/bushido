@@ -226,6 +226,8 @@ const hasLS = m => /\bLast Stand\b/i.test(m.def.traits || "") || !!m.states["Las
 const onLastStand = m => m.dmg >= m.def.w && hasLS(m) && !m.removed;
 const alive = m => m.dmg < m.def.w || onLastStand(m);
 if (!LIB.glossary["Last Stand"]) LIB.glossary["Last Stand"] = "If this model is reduced to 0 wounds, it may still be activated until the end of the Turn and is not removed from play. This model cannot recover wounds through any game effects or traits once its wounds have been reduced to 0. During the End Phase, the model is removed from play.";
+/* Context for rules that look at the whole warband and the turn (The Shiho Return in src/forms.js) */
+const gameCtx = () => ({ models: S.models, def: x => x.def, inPlay: x => alive(x) && !x.elsewhere, turn: S.turn });
 const findAny = id => S.models.find(x => x.id === id) || S.opp.models.find(x => x.id === id);
 
 /* ---------- Phase flow ---------- */
@@ -283,7 +285,11 @@ function reminders() {
   const r = [];
   const keyBase = `${S.turn}:${S.phase}`;
   const push = (key, html, extra = {}) => { const k = `${keyBase}:${key}`; if (!S.dismissed[k]) r.push({ key: k, html, ...extra }); };
+  if (hasSR(S.cards) && S.phase === "start" && S.turn) srStartNotes(S.turn).forEach((t, i) => push(`sr${i}`, esc(t).replace(/^(The Shiho Return[^:]*):/, "<strong>$1</strong>:")));
+  if (hasSR(S.cards) && S.cards.some(c => norm(c.name || "") === "hidden tunnel entrance") && S.phase === "end")
+    push("tunnel", "<strong>Hidden Tunnel Entrance</strong>: a model sent Elsewhere now does not count for this End Phase's scoring, so don't tunnel on a turn its zone or objective scores.");
   S.cards.forEach((c, ci) => {
+    if (norm(c.name || "") === SR) return;   /* its reminders are worked out above */
     cardGroups(c.text).forEach((g, gi) => {
       if (g.phase !== S.phase || (g.turn && g.turn !== S.turn)) return;
       const lasting = /rest of the game/i.test(g.text);
@@ -418,7 +424,7 @@ function renderPlay() {
 
   const ordered = [...S.models.filter(alive), ...S.models.filter(m => !alive(m))];
   const mhtml = ordered.map(m => {
-    const bst = bannerState(m, S.models, false), d = bannerDef(themeDef(fixDef(m.def), m, S.cards), bst), dead = !alive(m);
+    const bst = bannerState(m, S.models, false), ctx = gameCtx(), d = bannerDef(themeDef(fixDef(m.def), m, S.cards, ctx), bst), dead = !alive(m);
     const ls = onLastStand(m);
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
     const feats = d.feats.map(f => {
@@ -445,7 +451,7 @@ function renderPlay() {
       <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}${d.group ? "<small>Group</small>" : ""}</span>${typesLine(d)}</span>${attachTags(m, d, `data-m="${m.id}"`)}</div>${rcTag(m)}${pills}</div>
       <div class="track w"><span class="track-label">Wounds</span>${pips(d.w, m.dmg, "w", m.id)}<span class="track-val num"><b>${d.w - m.dmg}</b>/${d.w}</span></div>
       ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
-      ${themeLine(d, m, S.cards)}
+      ${themeLine(d, m, S.cards, ctx)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
       <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead)}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
       ${feats ? `<div class="feats">${feats}</div>` : ""}

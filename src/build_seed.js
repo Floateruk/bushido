@@ -2,7 +2,7 @@
    Run from the repo root:  node src/build_seed.js && python3 src/build.py
    Bump SEED_REV when card data changes, so installed apps apply it on next open. */
 const fs = require("fs"), path = require("path");
-const SEED_REV = 12;
+const SEED_REV = 13;
 const seedPath = path.join(__dirname, "seed.json");
 const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
@@ -13,13 +13,14 @@ for (const file of fs.readdirSync(path.join(__dirname, "cards")).filter(f => f.e
   const set = require(path.join(__dirname, "cards", file));
   if (set.glossary) Object.assign(seed.lib.glossary, set.glossary);
   if (!set.models) continue;
-  for (const [name, m] of Object.entries(set.models))
+  /* listOnly sets (playtest errata) keep their models, cards and attached cards out of the library: only their own list uses them */
+  if (!set.listOnly) for (const [name, m] of Object.entries(set.models))
     seed.lib.cards[norm(name)] = { kind: "profile", title: name, rice: m.rice, role: "Faction Profile Cards", models: [m], equip: [] };
-  for (const e of set.equip || []) {
+  if (!set.listOnly) for (const e of set.equip || []) {
     const { alias, ...entry } = e;  /* n, d, and optional kind, rice, cycle, discardWhen, feat */
     for (const key of [e.n, ...(e.alias || [])]) seed.lib.equip[norm(key)] = entry;
   }
-  for (const c of set.cards || [])
+  if (!set.listOnly) for (const c of set.cards || [])
     seed.lib.cards[norm(c.title)] = { kind: "card", title: c.title, rice: c.rice, role: c.type, type: c.type, text: c.text };
 
   /* Ready-made warband for the owner's list */

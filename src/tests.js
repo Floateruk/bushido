@@ -210,8 +210,13 @@ function xModelsHTML(S, sd) {
   if (ci >= 0) { let at = -1; ordered.forEach((m, i) => { if (usesPool(xDef(m), S.cards) && (!xGone(m) || at < 0 || xGone(ordered[at]))) at = i; }); html.splice(at + 1, 0, communalHTML(S.cards[ci], "xpool", sd + ":" + ci)); }
   return html.join("");
 }
+/* Context for warband-wide rules (The Shiho Return): models of this side, the table's turn when this test is on the table */
+function xCtx(side) {
+  const tg = curTest(), t = tbl(), turn = t && tg && t.testId === tg.id && t.play ? t.play.turn : 0;
+  return { models: side.models, def: xDef, inPlay: x => !xGone(x) && ((tableModel(x.id) || {}).where !== "elsewhere") && !x.elsewhere, turn };
+}
 function xModelHTML(tm, side, sd) {
-  const cards = side.cards, bst = bannerState(tm, side.models, true), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
+  const cards = side.cards, bst = bannerState(tm, side.models, true), ctx = xCtx(side), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards, ctx), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
   const weapons = (d.weapons || []).filter(x => !(!x.s && /,/.test(x.n)));
   const feats = (d.feats || []).map(f => {
     const used = f.lim && (tm.used || {})[f.n], off = featOff(tm, f), can = !gone && !used && !off && kiAvail(tm, cards) >= kiCost(f) && !(shameFeat(f) && !(tm.states || {}).Shame);
@@ -228,7 +233,7 @@ function xModelHTML(tm, side, sd) {
       <div><small>Size</small><b class="num">${esc(st.size || "–")}</b></div></div>
     <div class="track w"><span class="track-label">Wounds</span>${xPips(w, tm.dmg || 0, "w", tm.id)}<span class="track-val num"><b>${Math.max(0, w - (tm.dmg || 0))}</b>/${w}</span></div>
     ${usesPool(d, cards) ? poolLine(d, cards, "xpool", sd + ":" + cards.indexOf(communalCard(cards))) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
-    ${themeLine(d, tm, cards)}
+    ${themeLine(d, tm, cards, ctx)}
     ${gone ? "" : bannerLine(bst, "xbanner", tm.id, bst && bst.on ? bannerFoes(tm) : null)}
     <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}</div>
     ${feats ? `<div class="feats">${feats}</div>` : ""}

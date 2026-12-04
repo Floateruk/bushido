@@ -57,6 +57,11 @@ function startTurn(n) {
   }
   const flank = allModels().filter(m => m.where === "elsewhere" && m.flank && m.flankTurn === n).map(m => m.name);
   if (flank.length) notes.push(`Flank arrivals: ${flank.join(", ")}`);
+  for (const side of ["F", "E"]) if (srSide(side)) {
+    const fa = TBL.sides[side].models.filter(m => m.where === "elsewhere" && m.flank && m.flankTurn === n && srFaction(cardOf(m, side) || {}));
+    if (fa.length) notes.push(`The Shiho Return: ${fa.length} Faction arrival${fa.length > 1 ? "s" : ""}, so ${fa.length > 1 ? "that many" : "one"} enemy Ki Challenge Test${fa.length > 1 ? "s" : ""} (${4 + n}) to turn ${fa.length > 1 ? "them" : "it"}`);
+    if (n >= 3) notes.push("The Shiho Return: Flank models may arrive on the opponent's edge (first Loyal & Booted one gets +1 Activation Counter)");
+  }
   tSave(); tHistReset(); tLast = tSnap();
   return notes;
 }

@@ -178,7 +178,10 @@ function shameCtl(m, cards, attr, gone) {
   const n = (m.states || {}).Shame || 0, cap = shameCap(m.def);
   return `<span class="shame-ctl ${n ? "on" : ""}" title="Shame Tokens${cap > 1 ? "" : " (one each, only Ton can hold more)"}"><span class="shame-l">Shame</span><button class="step" ${attr}="-1" ${n ? "" : "disabled"} aria-label="Remove a Shame Token">−</button><span class="c num">${n}</span><button class="step" ${attr}="1" ${n >= cap ? "disabled" : ""} aria-label="Give a Shame Token">+</button></span>`;
 }
-function themeDef(d, m, cards) {
+/* The card as it plays now: Passing the Night, attached cards that change the profile, The Shiho Return.
+   ctx (optional) = { models, def(model), inPlay(model), turn } for rules that look at the rest of the warband. */
+function themeDef(d, m, cards, ctx) { return srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx); }
+function ptnDef(d, m, cards) {
   if (!ptnModel(d, cards) || ((m && m.states) || {}).Shame) return d;
   const o = JSON.parse(JSON.stringify(d));
   let tr = BP.splitTop(o.traits || "").filter(t => !/^Slow\b/i.test(t.trim()));
@@ -193,7 +196,8 @@ function themeDef(d, m, cards) {
   o.ptn = true;
   return o;
 }
-function themeLine(d, m, cards) {
+function themeLine(d, m, cards, ctx) {
+  if (hasSR(cards)) return srLine(d, m, cards, ctx);
   if (!ptnModel(d, cards)) return "";
   return ((m && m.states) || {}).Shame
     ? `<p class="theme-line shamed">Shame: no Passing the Night benefits until it is removed.</p>`
@@ -244,4 +248,84 @@ function bannerLine(st, attr, id, foes) {
   const ctl = st.auto ? `<span class="muted">From the table: ${esc(st.why)}</span>`
     : `<button class="btn small ${st.on ? "primary" : ""}" data-${attr}="${id}" aria-pressed="${st.on}" title="Hida within 6&quot; of an enemy and this model can see him (he counts as Medium, and this model has Aware for it)">${st.on ? "✓ Can see the banner and Hida is within 6\" of an enemy" : "Can see the banner and Hida is within 6\" of an enemy?"}</button>`;
   return `<div class="banner-line ${st.on ? "on" : ""}"><span>Dragon Banner: ${what}</span>${ctl}</div>`;
+}
+
+/* ---------- Attached cards that change the profile (`adds` on the card, src/cards/*.js) ----------
+   adds.traits: trait tokens; "Name (+X)" adds X to a trait the model already has, else it gains "Name (X)".
+   adds.weapon: { n, t: [tokens] } for the first melee weapon with that name (else the first melee weapon).
+   Nothing is added while the card is discarded. Only the model's own copy counts (today only the Shiho Errata list has `adds`). */
+const tokName = t => norm(String(t).replace(/\s*[(\[:].*$/, ""));
+function mergeTok(list, tok) {
+  const nm = tokName(tok), add = String(tok).match(/\(([+-])(\d+)\)/), i = list.findIndex(t => tokName(t) === nm);
+  if (add) {
+    const n = (add[1] === "-" ? -1 : 1) * +add[2], label = String(tok).replace(/\s*\(.*$/, "");
+    if (i < 0) list.push(`${label} (${n})`);
+    else list[i] = list[i].replace(/\((-?\d+)\)/, (_, v) => `(${+v + n})`);
+  } else if (i < 0) list.push(String(tok));
+  return list;
+}
+function equipDef(d, m) {
+  const eqs = ((d && d.equip) || []).filter(e => e.adds && !eqOff(m, e.n));   /* only cards that carry `adds` themselves: the Shiho Errata list */
+  if (!eqs.length) return d;
+  const o = JSON.parse(JSON.stringify(d));
+  for (const e of eqs) {
+    if (e.adds.traits) o.traits = e.adds.traits.reduce(mergeTok, BP.splitTop(o.traits || "").map(t => t.trim())).join(", ");
+    if (e.adds.weapon) {
+      const mel = (o.weapons || []).filter(w => !w.range), w = mel.find(x => norm(x.n) === norm(e.adds.weapon.n)) || mel[0];
+      if (w) w.t = e.adds.weapon.t.reduce(mergeTok, BP.splitTop(w.t || "").map(t => t.trim())).join(", ");
+    }
+  }
+  return o;
+}
+
+/* ---------- The Shiho Return (Errata), playtest, Shiho Errata list only ----------
+   Applied on the card while the warband has the theme (`srDef`), shown as a line under the tracks (`srLine`):
+   - Turn 1: Faction models gain Endurance and suffer no melee penalty for having Run.
+   - Loyal & Samurai models (both types): Katana melee weapons gain Reach.
+   - A Soke recruited: Loyal & Samurai models gain Eagle's Flight Defence (1).
+   - A Soke in play (not killed, not Elsewhere): Loyal models' Special Defences cost 1 less (not below 0).
+   The Flank parts (facing test, opponent's edge, extra counter) are reminders and Table options. */
+const SR = "the shiho return (errata)";   /* only the Shiho Errata list has this card: other Shiho Return lists are untouched */
+const hasSR = cards => (cards || []).some(c => c && norm(c.name || "") === SR);
+const hasType = (d, t) => ((d && d.types) || []).some(x => norm(x) === t);
+const srLoyalSamurai = d => hasType(d, "loyal") && hasType(d, "samurai");
+const srFaction = d => !!(d && d.faction) && !/ronin/i.test(d.faction);
+function srSoke(ctx) {
+  if (!ctx || !ctx.models) return { recruited: false, inPlay: false };
+  const soke = ctx.models.filter(x => hasType(ctx.def(x), "soke"));
+  return { recruited: soke.length > 0, inPlay: soke.some(x => ctx.inPlay(x)), names: soke.map(x => ctx.def(x).name) };
+}
+function srDef(d, m, cards, ctx) {
+  if (!hasSR(cards) || !d) return d;
+  const ls = srLoyalSamurai(d), loyal = hasType(d, "loyal"), t1 = ctx && ctx.turn === 1 && srFaction(d), sk = srSoke(ctx);
+  if (!ls && !t1 && !(loyal && sk.inPlay)) return d;
+  const o = JSON.parse(JSON.stringify(d));
+  if (t1) o.traits = mergeTok(BP.splitTop(o.traits || "").map(t => t.trim()), "Endurance").join(", ");
+  o.weapons = (o.weapons || []).map(w => {
+    if (w.range) return w;
+    let toks = BP.splitTop(w.t || "").map(t => t.trim());
+    if (ls && norm(w.n) === "katana") toks = mergeTok(toks, "Reach");
+    if (ls && sk.recruited) toks = mergeTok(toks, "Eagle's Flight Defence (1)");
+    if (loyal && sk.inPlay) toks = toks.map(t => /\bDefence \(\d+\)$/.test(t) && !/^Ranged Defence/i.test(t) ? t.replace(/\((\d+)\)$/, (_, n) => `(${Math.max(0, +n - 1)})`) : t);
+    return { ...w, t: toks.join(", ") };
+  });
+  return o;
+}
+function srLine(d, m, cards, ctx) {
+  const bits = [], sk = srSoke(ctx);
+  if (ctx && ctx.turn === 1 && srFaction(d)) bits.push("turn 1: Endurance, no melee penalty for having Run");
+  if (srLoyalSamurai(d)) {
+    if ((d.weapons || []).some(w => !w.range && norm(w.n) === "katana")) bits.push("Katana has Reach");
+    if (sk.recruited) bits.push("Eagle's Flight Defence (1)");
+  }
+  if (hasType(d, "loyal")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
+  const txt = bits.filter(Boolean);
+  return txt.length ? `<p class="theme-line">The Shiho Return: ${txt.map(esc).join(" · ")} (shown on the card).</p>` : "";
+}
+/* Starting Phase reminders for a side with the theme (My lists and the Table) */
+function srStartNotes(turn) {
+  const n = [`The Shiho Return: for each Faction model arriving by Flank this turn, an enemy model takes a Ki Challenge Test (${4 + turn}); if it fails you may change its facing.`];
+  if (turn === 1) n.push("The Shiho Return, turn 1: Faction models have Endurance and no melee penalty for having Run (shown on the cards).");
+  if (turn >= 3) n.push("The Shiho Return: Flank models may arrive on the opponent's table edge. The first Loyal & Booted model to arrive there this turn gains an extra Activation Counter.");
+  return n;
 }
