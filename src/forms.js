@@ -180,7 +180,7 @@ function shameCtl(m, cards, attr, gone) {
 }
 /* The card as it plays now: Passing the Night, attached cards that change the profile, The Shiho Return.
    ctx (optional) = { models, def(model), inPlay(model), turn } for rules that look at the rest of the warband. */
-function themeDef(d, m, cards, ctx) { return srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx); }
+function themeDef(d, m, cards, ctx) { return virtueDef(cubDef(srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx), m), m, cards); }
 function ptnDef(d, m, cards) {
   if (!ptnModel(d, cards) || ((m && m.states) || {}).Shame) return d;
   const o = JSON.parse(JSON.stringify(d));
@@ -328,4 +328,69 @@ function srStartNotes(turn) {
   if (turn === 1) n.push("The Shiho Return, turn 1: Faction models have Endurance and no melee penalty for having Run (shown on the cards).");
   if (turn >= 3) n.push("The Shiho Return: Flank models may arrive on the opponent's table edge. The first Loyal & Booted model to arrive there this turn gains an extra Activation Counter.");
   return n;
+}
+
+/* ---------- Tanaka Kazuo & Heir's Cub (Shiho Errata list: only a card with `cub` has one) ----------
+   The Cub has its own wound boxes (`cub` on the card, marked as `m.cub`). Kazuo's boxes are marked first; Last
+   Stand triggers when either track is full. Ball or Sword: Aware and Defensive while the Cub has an unmarked box. */
+const cubMax = d => +((d && d.cub) || 0);
+const cubFull = (m, d) => { const n = cubMax(d || m.def); return !!n && (m.cub || 0) >= n; };
+function cubDef(d, m) {
+  if (!cubMax(d) || cubFull(m || {}, d)) return d;
+  const o = JSON.parse(JSON.stringify(d));
+  o.traits = ["Aware", "Defensive"].reduce(mergeTok, BP.splitTop(o.traits || "").map(t => t.trim())).join(", ");
+  return o;
+}
+/* the Cub's track under the wounds; pipsFn draws the boxes for this screen */
+function cubTrack(m, d, pipsFn) {
+  const n = cubMax(d); if (!n) return "";
+  const c = m.cub || 0;
+  return `<div class="track w cub"><span class="track-label">Cub</span>${pipsFn(n, c)}<span class="track-val num"><b>${n - c}</b>/${n}</span></div>
+    <p class="theme-line">${c < n ? "Ball or Sword: Aware and Defensive while the Cub has an unmarked box (shown on the card). Drop them for a Melee Exchange and that exchange's wounds go on the Cub." : "The Cub's boxes are all marked: Last Stand, and no more Aware or Defensive."}</p>`;
+}
+
+/* ---------- Virtue Tokens (Shiho Errata list only) ----------
+   A model with Virtue (X") gives a Virtue Token once per turn to a friendly Faction, non-Soulless, non-Insignificant
+   model within X" (one token at a time). Spending it offers what the models in play allow: Keita for Loyal models
+   (Walk 1", leave BtB, Dodge (1) + Ranged Defence (1) or Endurance until the End Phase), Zanji for Samurai (free Ki
+   Boosts once this activation). The until-End-Phase choices are kept as `m.virtueFx` and cleared next Starting Phase. */
+const virtueRange = d => ((d && d.traits) || "").match(/\bVirtue \((\d+)"?\)/);
+const virtueOK = (cards) => hasSR(cards);
+function virtueDef(d, m, cards) {
+  const fx = m && m.virtueFx; if (!fx || !hasSR(cards)) return d;
+  const o = JSON.parse(JSON.stringify(d));
+  const add = fx === "dodge" ? ["Dodge (+1)", "Ranged Defence (+1)"] : fx === "endurance" ? ["Endurance"] : [];
+  o.traits = add.reduce(mergeTok, BP.splitTop(o.traits || "").map(t => t.trim())).join(", ");
+  return o;
+}
+/* buttons on a model card: Give (the Virtue model, once a turn) and Spend (a model holding a token) */
+function virtueBtns(m, d, cards, gone, attr) {
+  if (!virtueOK(cards) || gone) return "";
+  let h = "";
+  if (virtueRange(d) && !(m.used || {}).Virtue) h += `<button class="add-state" data-${attr}vgive="${m.id}" title="Once per turn, to a friendly Faction model within ${virtueRange(d)[1]}&quot;">Give Virtue</button>`;
+  if ((m.states || {}).Virtue) h += `<button class="add-state" data-${attr}vspend="${m.id}">Spend Virtue</button>`;
+  return h;
+}
+function virtueGiveSheet(m, ctx, attr) {
+  const r = (virtueRange(ctx.def(m)) || [])[1] || "6";
+  const ok = ctx.models.filter(x => x !== m && ctx.inPlay(x) && srFaction(ctx.def(x)) && !/\b(Soulless|Insignificant)\b/.test(ctx.def(x).traits || "") && !(x.states || {}).Virtue);
+  return `<h3>Give a Virtue Token</h3><p class="sub">${esc(ctx.def(m).name)} · once per turn · a friendly Faction model within ${r}" (not Soulless or Insignificant, one token each)</p>
+    <div class="row form-choice">${ok.map(x => `<button class="btn" data-${attr}vto="${x.id}" data-${attr}vfrom="${m.id}">${esc(ctx.def(x).name)}</button>`).join("") || `<p class="muted">No friendly model can take one now.</p>`}</div>`;
+}
+function virtueSpendSheet(m, ctx, attr) {
+  const d = ctx.def(m), live = n => ctx.models.find(x => norm(ctx.def(x).name) === n && ctx.inPlay(x)), opts = [];
+  if (live("shiho keita") && hasType(d, "loyal")) opts.push(["walk", "Keita: Walk this model 1\""], ["btb", "Keita: move out of BtB with an enemy until it leaves its ZoC"], ["dodge", "Keita: Dodge (1) and Ranged Defence (1) until the End Phase"], ["endurance", "Keita: Endurance until the End Phase"]);
+  if (live("shiho zanji") && hasType(d, "samurai")) opts.push(["boost", "Zanji: next Ki Feat this activation, all its Ki Boosts cost 0 (once)"]);
+  opts.push(["plain", "Spend it with no bonus"]);
+  return `<h3>Spend the Virtue Token</h3><p class="sub">${esc(d.name)} · any time it could use an Instant Ki Feat · one bonus per token</p>
+    <div class="row form-choice">${opts.map(([k, t]) => `<button class="btn ${k === "plain" ? "" : "primary"}" data-${attr}vuse="${k}" data-${attr}vm="${m.id}">${esc(t)}</button>`).join("")}</div>`;
+}
+/* apply a spend choice; returns the toast text */
+function virtueUse(m, k, ctx) {
+  if (m.states) delete m.states.Virtue;
+  if (k === "dodge" || k === "endurance") m.virtueFx = k;
+  const keita = ctx.models.find(x => norm(ctx.def(x).name) === "shiho keita" && ctx.inPlay(x) && x !== m);
+  const after = keita ? " Keita may Walk 1\" at the end of this activation." : "";
+  return ({ walk: "Virtue spent: Walk 1\".", btb: "Virtue spent: move out of BtB until it leaves the enemy's ZoC.", dodge: "Virtue spent: Dodge (1) and Ranged Defence (1) until the End Phase (on the card).",
+    endurance: "Virtue spent: Endurance until the End Phase (on the card).", boost: "Virtue spent: the next Ki Feat this activation has free Ki Boosts.", plain: "Virtue spent." })[k] + after;
 }

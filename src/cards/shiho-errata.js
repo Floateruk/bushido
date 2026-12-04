@@ -6,7 +6,7 @@
    - Tanaka Kazuo & Heir: Katana +1 (typo on the card), Ranged Defence (1) (card 2), Size Small.
    The theme's benefits are not written into the cards: src/forms.js (`srDef`) applies them from the theme card,
    the turn and the models in play. Attached cards with `adds` change the profile while attached (`equipDef`).
-   `listOnly`: nothing from this set goes into the shared card library (models, cards or attached cards), so every
+   Kazuo's Cub has its own wound track (`cub: 2`, src/forms.js). `listOnly`: nothing from this set goes into the shared card library (models, cards or attached cards), so every
    other list keeps the printed cards and current rules. The rules switch on only for a warband holding the
    "The Shiho Return (Errata)" theme card, which only this list has.
    Stats, weapons and feats checked against the card images and GCT-Studios/bushido-data. Run by src/build_seed.js. */
@@ -34,7 +34,7 @@ const models = {
   "Tanaka Kazuo & Heir": {
     name: "Tanaka Kazuo & Heir", card: "Tanaka Kazuo & Heir", rice: 25, types: ["Samurai", "Wolf"], ...base, immune: ["Frightened"],
     stats: { name: "Tanaka Kazuo & Heir", mp: "5", mb: "3", rp: "4", rb: "3", mv: "4", mvb: "3", ki: 2, kib: "", kic: 8, w: 6, size: "Small 40mm" },
-    w: 6, kiGen: 2, kiCap: 8,
+    w: 6, cub: 2, kiGen: 2, kiCap: 8,
     traits: "Endurance, Fearless, Indomitable (5), Last Stand, Pack (2/6\"), Prowess [Melee](1), Ranged Defence (1), Split Attack, Tireless, Vengeance [Takashi]",
     weapons: [{ n: "Katana", s: "+1", t: "Reach, Sharp (1), Combo Attack (0), Counterstrike Defence (1), Sidestep Defence (0)", eq: false }],
     feats: [
@@ -42,7 +42,7 @@ const models = {
       feat("Intercept", 2, "Instant", "Pulse 1\"", "", "When a Friendly model in the Pulse is selected for a Melee Action or targeted by a Charge Action, this model becomes the new selected or targeted model. If the Enemy model has enough movement to reach the original model, it is instead moved into BtB with this model by the shortest route regardless of its actual movement.")
     ],
     notes: [
-      { n: "Cub", d: "The Cub has separate Wound boxes to Kazuo (2 boxes; the track here is Kazuo's 6). Mark Wound boxes as usual from left to right. You must mark Kazuo's Wound boxes first. This model's Last Stand trait triggers when either Kazuo's 6 Wound boxes or the Cub's 2 boxes are all marked." },
+      { n: "Cub", d: "The Cub has separate Wound boxes to Kazuo (its own 2-box track under Kazuo's 6). Mark Wound boxes as usual from left to right. You must mark Kazuo's Wound boxes first. This model's Last Stand trait triggers when either Kazuo's 6 Wound boxes or the Cub's 2 boxes are all marked." },
       { n: "Ball or Sword", d: "This model has the Aware and Defensive traits while the Cub has unmarked Wound boxes. You may choose to lose these traits for the duration of a Melee Exchange but, if you do, any Wounds will be marked on the Cub's boxes instead of Kazuo's." },
       { n: "Frenzy", d: "When this model uses its Last Stand trait, it gains Activation Counters up to a maximum of 2 and all its Attacks are Critical Attacks in addition to any chosen Special Ability." },
       { n: "Errata (playtest)", d: "Kazuo: Katana +1 (typo on the card). Ranged Defence (1). Size Small." }

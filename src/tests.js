@@ -17,8 +17,10 @@ const xDef = tm => tm.def || {};
 const xW = tm => +xDef(tm).w || 1;
 const xLS = tm => /\bLast Stand\b/i.test(xDef(tm).traits || "");
 /* Killed and off the table: at 0 wounds, unless on Last Stand (then removed at the End Phase) */
-const xGone = tm => (tm.dmg || 0) >= xW(tm) && (!xLS(tm) || tm.removed);
-const xOnLS = tm => (tm.dmg || 0) >= xW(tm) && xLS(tm) && !tm.removed;
+/* Last Stand triggers at 0 wounds, or when Kazuo's Cub (Shiho Errata list) has all its boxes marked */
+const xHit = tm => (tm.dmg || 0) >= xW(tm) || cubFull(tm, xDef(tm));
+const xGone = tm => xHit(tm) && (!xLS(tm) || tm.removed);
+const xOnLS = tm => xHit(tm) && xLS(tm) && !tm.removed;
 
 /* The table, loaded on demand (it is only read from storage when first needed) */
 function tbl() { if (TBL === undefined) { try { TBL = load(TBLKEY, null); } catch (e) { TBL = null; } } return TBL; }
@@ -103,7 +105,7 @@ function testStartTurn(tg, n) {
     if (xGone(tm)) continue;
     kiGenerate(tm, tg.sides[s].cards);
     for (const k in tm.used || {}) if (tm.used[k] === "OpT") delete tm.used[k];
-    delete tm.states.Run; delete tm.states.Blind;
+    delete tm.states.Run; delete tm.states.Blind; delete tm.virtueFx;
     tm.u = Date.now();
   }
   if (gone.length) notes.push(`removed at the End Phase (Last Stand): ${gone.join(", ")}`);
@@ -232,10 +234,11 @@ function xModelHTML(tm, side, sd) {
       <div><small>Mov</small><b class="num">${stat(st.mv, st.mvb)}</b></div><div><small>Ki</small><b class="num">${d.kiGen ?? "–"}/${d.kiCap ?? "–"}</b></div>
       <div><small>Size</small><b class="num">${esc(st.size || "–")}</b></div></div>
     <div class="track w"><span class="track-label">Wounds</span>${xPips(w, tm.dmg || 0, "w", tm.id)}<span class="track-val num"><b>${Math.max(0, w - (tm.dmg || 0))}</b>/${w}</span></div>
+    ${cubTrack(tm, d, (n, c) => xPips(n, c, "c", tm.id))}
     ${usesPool(d, cards) ? poolLine(d, cards, "xpool", sd + ":" + cards.indexOf(communalCard(cards))) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
     ${themeLine(d, tm, cards, ctx)}
     ${gone ? "" : bannerLine(bst, "xbanner", tm.id, bst && bst.on ? bannerFoes(tm) : null)}
-    <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}</div>
+    <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}${virtueBtns(tm, d, cards, gone, "x")}</div>
     ${feats ? `<div class="feats">${feats}</div>` : ""}
     ${d.traits ? traitBlock(d.traits, "xtraits") : ""}
     <button class="more" data-xdetail="${tm.id}">${open ? "Hide card ▴" : "Full card ▾"}</button>
@@ -334,6 +337,21 @@ document.addEventListener("click", e => {
   }
   const tg = curTest(); if (!tg) return;
   const [tm] = d.xm ? findTM(tg, d.xm) : [null];
+  if (d.xpip === "c" && tm) {   /* Kazuo's Cub */
+    const i = +d.i, next = (tm.cub || 0) === i + 1 ? i : i + 1;
+    if (xLS(tm) && cubFull(tm, xDef(tm)) && next < (tm.cub || 0)) return toast("Last Stand: wounds can't be recovered.");
+    xChange(tg, tm, () => { tm.cub = next; if (!xHit(tm)) tm.removed = false; });
+    return cubFull(tm, xDef(tm)) && xLS(tm) ? toast(`The Cub's boxes are all marked: ${xDef(tm).name} is on Last Stand until the End Phase`) : undefined;
+  }
+  if (d.xvgive || d.xvspend || d.xvto || d.xvuse) {
+    const sd = findTM(tg, d.xvgive || d.xvspend || d.xvfrom || d.xvm)[1]; if (!sd) return;
+    const ctx = xCtx(tg.sides[sd]), M = id => findTM(tg, id)[0];
+    if (d.xvgive) return sheet(virtueGiveSheet(M(d.xvgive), ctx, "x"));
+    if (d.xvspend) return sheet(virtueSpendSheet(M(d.xvspend), ctx, "x"));
+    closeSheet();
+    if (d.xvto) { const m = M(d.xvfrom), t = M(d.xvto); xChange(tg, t, () => { t.states = t.states || {}; t.states.Virtue = 1; }); xChange(tg, m, () => { m.used = m.used || {}; m.used.Virtue = "OpT"; }); return toast(`${xDef(t).name} has a Virtue Token`); }
+    const m = M(d.xvm); let msg = ""; xChange(tg, m, () => { msg = virtueUse(m, d.xvuse, ctx); }); return toast(msg);
+  }
   if (d.xpip && tm) {
     const i = +d.i, f = d.xpip === "w" ? "dmg" : "ki", next = (tm[f] || 0) === i + 1 ? i : i + 1;
     if (f === "dmg" && xLS(tm) && (tm.dmg || 0) >= xW(tm) && next < tm.dmg) return toast("Last Stand: wounds can't be recovered.");

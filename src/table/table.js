@@ -119,7 +119,8 @@ function terrainProblems(t, others, first = false) {
     if (TBL.zones.some(z => polyCircle(P, z, z.d / 2) < 0) && add("Restricted terrain inside a scenario zone")) return out;
     if (["F", "E"].some(s => polyPoly(P, sideGeom(s).area) === 0) && add("Restricted terrain inside a deployment zone")) return out;
   }
-  for (const o of others) if (o.id !== t.id && dist(o, t) - R - tRad(o) < 3 && polyPoly(P, terrPoly(o)) < 3) { out.push(`Closer than 3" to ${TBYID[o.typeId].name}`); break; }
+  /* the 3" gap is a pool terrain rule; warband terrain (Shiho Errata pieces) only must not overlap */
+  for (const o of others) if (o.id !== t.id && d.theme !== "warband" && TBYID[o.typeId].theme !== "warband" && dist(o, t) - R - tRad(o) < 3 && polyPoly(P, terrPoly(o)) < 3) { out.push(`Closer than 3" to ${TBYID[o.typeId].name}`); break; }
   return [...new Set(out)];
 }
 const objR = () => OBJ_SIZE_MM[TBL.objSize || "small"] / 25.4 / 2;
@@ -500,6 +501,18 @@ const sideHas = (side, name) => sideCards(side).some(c => c && norm(c.name || c.
 /* The errata helpers (Tunnel button, Eyrie and opponent's-edge arrivals, later arrival turns) only for a side with the errata theme */
 const srSide = side => side && sideHas(side, SR);
 const OPP_EDGE = "opponent's edge", EYRIE = "Hidden Eyrie";
+/* The Shiho Errata list's warband terrain, as 50mm pieces (offered only when a side has the errata theme and the card) */
+const SR_TERRAIN = [
+  { id: "sr-hidden-eyrie", card: "hidden eyrie", name: "Hidden Eyrie", theme: "warband", passage: "Impassable", visibility: "Blocking", size: "Large", shape: "ellipse", w: 1.97, h: 1.97, restricted: true,
+    note: "Shiho Errata warband terrain. Deploy on your half, not in a Scenario Zone. Flank models may arrive in contact with it instead of on a table edge (Hidden Information)." },
+  { id: "sr-hidden-tunnel", card: "hidden tunnel entrance", name: "Hidden Tunnel Entrance", theme: "warband", passage: "Open", visibility: "Clear", size: "Zero", shape: "ellipse", w: 1.97, h: 1.97, restricted: false,
+    note: "Shiho Errata warband terrain, Destructible. End Phase: a friendly Shiho model in BtB may go Elsewhere, gains Flank and returns later (Tunnel button on the model). Not on a turn its zone or objective scores." }
+];
+SR_TERRAIN.forEach(d => { TBYID[d.id] = d; });
+function warbandTerrainOptions() {
+  const ds = SR_TERRAIN.filter(d => ["F", "E"].some(sd => srSide(sd) && sideHas(sd, d.card)));
+  return ds.length ? `<optgroup label="Shiho Errata warband terrain">${ds.map(d => `<option value="${d.id}">${esc(d.name)} [${d.passage}, ${d.visibility}, ${d.size}] 50mm</option>`).join("")}</optgroup>` : "";
+}
 /* Edges a Flank model may arrive on: neutral edges, the Hidden Eyrie, and (The Shiho Return, from turn 3) the opponent's edge */
 function flankEdges(m, side) {
   const e = TBL.deployment === "baseline" ? ["left edge", "right edge"] : ["left edge", "top edge", "bottom edge", "right edge"];
@@ -557,7 +570,7 @@ function selectedHTML() {
   if (tSel.kind === "terrain") {
     const t = TBL.terrain.find(x => x.id === tSel.id); if (!t) return "";
     const d = TBYID[t.typeId], probs = terrainProblems(t, TBL.terrain);
-    return `<div class="tinfo"><b>${esc(d.name)}</b> <span class="muted">${esc(d.theme === "faction" ? (d.faction || "Faction terrain") : TERRAIN_THEMES[d.theme])}</span>
+    return `<div class="tinfo"><b>${esc(d.name)}</b> <span class="muted">${esc(d.theme === "faction" ? (d.faction || "Faction terrain") : d.theme === "warband" ? "Warband terrain (Shiho Errata)" : TERRAIN_THEMES[d.theme])}</span>
       <p>[${d.passage}, ${d.visibility}, ${d.size}] · ${d.w}" × ${d.h}"${d.restricted ? " · restricted" : ""}</p>
       <p class="muted">${esc(d.note)}</p>${probs.map(p => `<p class="warn">⚠ ${esc(p)}</p>`).join("")}
       <div class="row"><button class="btn small danger" data-tdelterr="${t.id}">Remove piece</button></div></div>`;
@@ -724,7 +737,7 @@ function renderTable() {
           <div class="tthemes">${Object.entries(TERRAIN_THEMES).map(([k, n]) => `<label><input type="checkbox" data-ttheme="${k}" ${TBL.themes.includes(k) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>
           <div class="row"><label class="inline">Pieces <select data-tcount>${[6, 7, 8, 9, 10, 11, 12].map(n => `<option ${TBL.count === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
             <button class="btn small primary" data-tgen>Generate terrain</button><button class="btn small" data-tclear>Clear</button></div>
-          <div class="row"><select id="tAddSel" aria-label="Terrain piece">${Object.entries(TERRAIN_THEMES).map(([k, n]) => `<optgroup label="${esc(n)}">${TERRAIN.filter(t => t.theme === k).map(t => `<option value="${t.id}">${esc(t.name)} [${t.passage}, ${t.visibility}, ${t.size}]</option>`).join("")}</optgroup>`).join("")}${factionOptions()}</select>
+          <div class="row"><select id="tAddSel" aria-label="Terrain piece">${Object.entries(TERRAIN_THEMES).map(([k, n]) => `<optgroup label="${esc(n)}">${TERRAIN.filter(t => t.theme === k).map(t => `<option value="${t.id}">${esc(t.name)} [${t.passage}, ${t.visibility}, ${t.size}]</option>`).join("")}</optgroup>`).join("")}${factionOptions()}${warbandTerrainOptions()}</select>
             <button class="btn small" data-tadd>Add</button></div>
           ${factionPanel()}
           <ul class="tlegend"><li><i style="background:var(--t-stone)"></i>Blocking</li><li><i style="background:var(--t-low)"></i>Blocking, Tiny (see over)</li><li><i style="background:var(--t-wood)"></i>Obscuring</li><li><i style="background:var(--t-water)"></i>Clear, Difficult</li><li><i style="background:var(--t-road)"></i>Ideal</li><li><i style="background:var(--t-hill)"></i>Enhancing</li></ul>

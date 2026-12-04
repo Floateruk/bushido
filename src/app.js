@@ -223,8 +223,10 @@ function save() { if (!CUR || !GAMES[CUR]) return; GAMES[CUR].state = S; GAMES[C
 function mutate(fn) { undoStack.push(JSON.stringify(S)); if (undoStack.length > 60) undoStack.shift(); fn(); save(); render(); }
 function undo() { if (!undoStack.length) return; S = JSON.parse(undoStack.pop()); save(); render(); toast("Undone"); }
 const hasLS = m => /\bLast Stand\b/i.test(m.def.traits || "") || !!m.states["Last Stand"];
-const onLastStand = m => m.dmg >= m.def.w && hasLS(m) && !m.removed;
-const alive = m => m.dmg < m.def.w || onLastStand(m);
+/* Last Stand triggers at 0 wounds, or (Kazuo & Heir, Shiho Errata list) when the Cub's boxes are all marked */
+const lsHit = m => m.dmg >= m.def.w || cubFull(m);
+const onLastStand = m => lsHit(m) && hasLS(m) && !m.removed;
+const alive = m => !lsHit(m) || onLastStand(m);
 if (!LIB.glossary["Last Stand"]) LIB.glossary["Last Stand"] = "If this model is reduced to 0 wounds, it may still be activated until the end of the Turn and is not removed from play. This model cannot recover wounds through any game effects or traits once its wounds have been reduced to 0. During the End Phase, the model is removed from play.";
 /* Context for rules that look at the whole warband and the turn (The Shiho Return in src/forms.js) */
 const gameCtx = () => ({ models: S.models, def: x => x.def, inPlay: x => alive(x) && !x.elsewhere, turn: S.turn });
@@ -240,7 +242,7 @@ function nextPhase() {
       S.models.forEach(m => {
         for (const k in m.used) if (m.used[k] === "OpT") delete m.used[k];
         if (alive(m)) gained += kiGenerate(m, S.cards);
-        delete m.states["Run"];
+        delete m.states["Run"]; delete m.virtueFx;
       });
       const fn = formStartNotes(S);
       setTimeout(() => toast(`Turn ${S.turn}: +${gained} Ki generated${fn.length ? ". " + fn.join(". ") : ""}`, true), 0);
@@ -349,7 +351,7 @@ function traitBlock(s, cls) {
   return `<div class="tgroups ${cls}"><p class="tg-melee"><span class="tg-label">Melee exchange</span>${one(mel)}</p>${rest.length ? `<p class="tg-other"><span class="tg-label">Other</span>${one(rest)}</p>` : ""}</div>`;
 }
 function pips(n, filled, cls, mid) {
-  const box = (i, label) => `<button class="pip ${i < filled ? "on" : ""}" data-pip="${cls}" data-m="${mid}" data-i="${i}" aria-label="${cls === "w" ? "Wound box" : "Ki"} ${label}"></button>`;
+  const box = (i, label) => `<button class="pip ${i < filled ? "on" : ""}" data-pip="${cls}" data-m="${mid}" data-i="${i}" aria-label="${cls === "w" ? "Wound box" : cls === "c" ? "Cub wound box" : "Ki"} ${label}"></button>`;
   if (cls !== "w") {
     let h = `<div class="pips">`;
     for (let i = 0; i < n; i++) h += box(i, i + 1);
@@ -450,10 +452,11 @@ function renderPlay() {
     return `<article class="m ${dead ? "dead" : ""} ${ls ? "on-ls" : ""}">
       <div class="m-head"><div class="m-name">${avatar(d)}<span class="m-nt"><span>${esc(d.name)}${d.group ? "<small>Group</small>" : ""}</span>${typesLine(d)}</span>${attachTags(m, d, `data-m="${m.id}"`)}</div>${rcTag(m)}${pills}</div>
       <div class="track w"><span class="track-label">Wounds</span>${pips(d.w, m.dmg, "w", m.id)}<span class="track-val num"><b>${d.w - m.dmg}</b>/${d.w}</span></div>
+      ${cubTrack(m, d, (n, c) => pips(n, c, "c", m.id))}
       ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards, ctx)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
-      <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead)}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}</div>
+      <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead)}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}${virtueBtns(m, d, S.cards, dead, "")}</div>
       ${feats ? `<div class="feats">${feats}</div>` : ""}
       <button class="more" data-detail="${m.id}">${openDetail.has(m.id) ? "Hide card ▴" : "Card details ▾"}</button>
       ${detail}
@@ -744,6 +747,18 @@ document.addEventListener("click", e => {
     return toast(g.unknown.length ? `Saved ${wb.name}. Not in library: ${g.unknown.join(", ")}` : `Saved ${wb.name}. Tap Play to start.`);
   }
   if (ds.score) return mutate(() => { S[ds.score] = Math.max(0, S[ds.score] + +ds.d); });
+  if (ds.pip === "c") {   /* Kazuo's Cub */
+    const m = find(ds.m), i = +ds.i, next = ((m.cub || 0) === i + 1) ? i : i + 1;
+    if (hasLS(m) && cubFull(m) && next < (m.cub || 0)) return toast("Last Stand: wounds can't be recovered. Use Undo to fix a mistake.");
+    mutate(() => { m.cub = next; if (cubFull(m) && hasLS(m) && S.phase === "end") m.removed = true; });
+    if (cubFull(m) && hasLS(m)) toast(`The Cub's boxes are all marked: ${m.def.name} is on Last Stand until the End Phase`, true);
+    return;
+  }
+  if (ds.vgive) { const m = find(ds.vgive); return m && sheet(virtueGiveSheet(m, gameCtx(), "")); }
+  if (ds.vto) { const m = find(ds.vfrom), t = find(ds.vto); closeSheet(); if (!m || !t) return;
+    mutate(() => { t.states.Virtue = 1; m.used.Virtue = "OpT"; }); return toast(`${t.def.name} has a Virtue Token`, true); }
+  if (ds.vspend) { const m = find(ds.vspend); return m && sheet(virtueSpendSheet(m, gameCtx(), "")); }
+  if (ds.vuse) { const m = find(ds.vm); closeSheet(); if (!m) return; let msg = ""; mutate(() => { msg = virtueUse(m, ds.vuse, gameCtx()); }); return toast(msg, true); }
   if (ds.pip) {
     const m = find(ds.m), i = +ds.i, f = ds.pip === "w" ? "dmg" : "ki";
     const next = (m[f] === i + 1) ? i : i + 1;
