@@ -105,7 +105,7 @@ function testStartTurn(tg, n) {
     if (xGone(tm)) continue;
     kiGenerate(tm, tg.sides[s].cards);
     for (const k in tm.used || {}) if (tm.used[k] === "OpT") delete tm.used[k];
-    delete tm.states.Run; delete tm.states.Blind; delete tm.virtueFx;
+    delete tm.states.Run; delete tm.states.Blind; delete tm.virtueFx; delete tm.poolFx;
     tm.u = Date.now();
   }
   if (gone.length) notes.push(`removed at the End Phase (Last Stand): ${gone.join(", ")}`);
@@ -246,7 +246,7 @@ function xModelHTML(tm, side, sd) {
       ${weapons.length ? `<div><h4>Weapons</h4>${weapons.map(x => `<div class="wpn"><b>${esc(x.n)} ${esc(x.s || "")}${x.range ? ` · ${esc(x.range)}"` : ""}${x.eq ? '<span class="eq">Equip</span>' : ""}</b><em>${ruleList(x.t || "")}</em></div>`).join("")}</div>` : ""}
       ${(d.equip || []).length ? `<div><h4>Attached cards</h4>${d.equip.map(e => `<p class="${eqOff(tm, e.n) ? "eq-off" : ""}"><button class="rule" data-eqcard="${esc(e.n)}" data-xm="${tm.id}">${esc(e.n)}</button>${eqOff(tm, e.n) ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
       ${(d.feats || []).length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki${f.tm ? ", " + esc(f.tm) : ""}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
-      ${(d.notes || []).length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d)}</p>`).join("")}</div>` : ""}
+      ${(d.notes || []).length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : ""}
       ${(d.immune || []).length ? `<div><h4>Immune to</h4><p>${d.immune.join(", ")}</p></div>` : ""}
       ${d.rice != null ? `<p class="tap-hint">${esc(String(d.rice))} Rice · underlined rules open their definition.</p>` : ""}
     </div>` : ""}
@@ -343,6 +343,7 @@ document.addEventListener("click", e => {
     xChange(tg, tm, () => { tm.cub = next; if (!xHit(tm)) tm.removed = false; });
     return cubFull(tm, xDef(tm)) && xLS(tm) ? toast(`The Cub's boxes are all marked: ${xDef(tm).name} is on Last Stand until the End Phase`) : undefined;
   }
+  if (d.xpbto) { const [t] = findTM(tg, d.xpbto); closeSheet(); if (!t) return; xChange(tg, t, () => poolApply(t, d.xpbk, d.xpbf)); return toast(`${xDef(t).name}: +1 ${d.xpbk === "rp" ? "Ranged" : "Melee"} Pool until the End Phase (${d.xpbf})`); }
   if (d.xvgive || d.xvspend || d.xvto || d.xvuse) {
     const sd = findTM(tg, d.xvgive || d.xvspend || d.xvfrom || d.xvm)[1]; if (!sd) return;
     const ctx = xCtx(tg.sides[sd]), M = id => findTM(tg, id)[0];
@@ -375,6 +376,7 @@ document.addEventListener("click", e => {
     });
     if (f.n === "Fly High" && isMizuko(tm)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.");
     if (f.n === "Eight Petal Comet" && tm.partOf) return sheet(formSheet(tm, "xform"));
+    if (poolFeat(f, side.cards)) return sheet(poolSheet(tm, f, xCtx(side), "x"));
     if (eqNote) return toast(`${tm.def.name}: ${f.n} (−${f.c} Ki).${eqNote}`);
     return toast(xCost(f) ? `${tm.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${tm.def.name}: ${f.n} (−${f.c} Ki)`);
   }

@@ -60,7 +60,7 @@ const models = {
       feat("Talon Strike", 3, "Instant", "Personal", "", "When this model successfully uses Counterstrike Defence, after the Success Level has been determined, make the Damage Roll at the Success Level of the Defence, rather than Success Level -2. After successfully defending in a Melee Exchange, once the current Activation is complete, this model may Move 3\".")
     ],
     notes: [
-      { n: "Unique Effects", d: "While this model is in play, when a Friendly Samurai model spends a Virtue Token you may choose the following effect for that model: When this model uses a Ki Feat, it may use all of its Ki Boosts for zero Ki cost once during that activation." },
+      { n: "Virtue (Samurai models)", d: "While this model is in play, when a Friendly Samurai model spends a Virtue Token you may choose the following effect for that model:\n• When this model uses a Ki Feat, it may use all of its Ki Boosts for zero Ki cost once during that activation." },
       { n: "Errata (playtest)", d: "Types add Soke." }
     ]
   },
@@ -71,7 +71,10 @@ const models = {
     traits: "Bravery, Booted, Flank, Prowess [Melee](1), Ranged Defence (1), Vengeance [Takashi], Virtue (6\")",
     weapons: [{ n: "Katana", s: "+1", t: "Parry (1), Weak, Sidestep Attack (0)", eq: false }],
     feats: [feat("Deference", 1, "Instant", "Personal", "", "When an Enemy model that is not an Ashigaru or Samurai declares an action which will bring it into BtB with, or Targets this model with a Ranged Attack or Ki Feat, it must make a Challenge (5) Ki Test. If the Enemy model is successful, resolve the action as normal. If unsuccessful its activation ends before any movement and it removes an Activation Counter. This is a Trap effect. Only one Trap effect may be declared once per activation.")],
-    notes: [{ n: "Unique Effects", d: "At the end of any activation when another Friendly model spends one or more Virtue Tokens, this model may Walk 1\". While this model is in play, when a Friendly Loyal model spends a Virtue Token you may choose one of the following effects for that model: Walk this model 1\". Move this model out of BtB with an Enemy model until it leaves that model's ZoC. This model gains Dodge (1) and Ranged Defence (1) until the End Phase. This model gains Endurance until the End Phase." }]
+    notes: [
+      { n: "After a Virtue Token is spent", d: "At the end of any activation when another Friendly model spends one or more Virtue Tokens, this model may Walk 1\"." },
+      { n: "Virtue (Loyal models)", d: "While this model is in play, when a Friendly Loyal model spends a Virtue Token you may choose one of the following effects for that model:\n• Walk this model 1\".\n• Move this model out of BtB with an Enemy model until it leaves that model's ZoC.\n• This model gains Dodge (1) and Ranged Defence (1) until the End Phase.\n• This model gains Endurance until the End Phase." }
+    ]
   },
   "Shiho Sayaka": {
     name: "Shiho Sayaka", card: "Shiho Sayaka", rice: 10, types: ["Loyal", "Samurai"], ...base,

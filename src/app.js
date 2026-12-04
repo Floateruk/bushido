@@ -253,6 +253,7 @@ function nextPhase() {
       gone.forEach(m => m.removed = true);
       if (gone.length) setTimeout(() => toast(`Removed at End Phase (Last Stand): ${gone.map(m => m.def.name).join(", ")}`, true), 0);
       (S.temp || []).forEach(t => { const m = findAny(t.id); if (m) delete m.states[t.state]; });
+      S.models.forEach(m => { delete m.virtueFx; delete m.poolFx; });   /* Shiho Errata: "until the End Phase" effects */
       S.temp = [];
     }
   });
@@ -288,6 +289,8 @@ function reminders() {
   const keyBase = `${S.turn}:${S.phase}`;
   const push = (key, html, extra = {}) => { const k = `${keyBase}:${key}`; if (!S.dismissed[k]) r.push({ key: k, html, ...extra }); };
   if (hasSR(S.cards) && S.phase === "start" && S.turn) srStartNotes(S.turn).forEach((t, i) => push(`sr${i}`, esc(t).replace(/^(The Shiho Return[^:]*):/, "<strong>$1</strong>:")));
+  if (hasSR(S.cards) && S.phase === "main") S.models.filter(m => alive(m) && virtueRange(m.def) && !m.used.Virtue).forEach(m =>
+    push(`vg${m.id}`, `<strong>${esc(m.def.name)}</strong> · Virtue (${virtueRange(m.def)[1]}"): once this turn, during this model's activation, give a Virtue Token to a friendly Faction model within ${virtueRange(m.def)[1]}" (Give Virtue on the card).`));
   if (hasSR(S.cards) && S.cards.some(c => norm(c.name || "") === "hidden tunnel entrance") && S.phase === "end")
     push("tunnel", "<strong>Hidden Tunnel Entrance</strong>: a model sent Elsewhere now does not count for this End Phase's scoring, so don't tunnel on a turn its zone or objective scores.");
   S.cards.forEach((c, ci) => {
@@ -352,7 +355,7 @@ function traitBlock(s, cls) {
 }
 function pips(n, filled, cls, mid) {
   const box = (i, label) => `<button class="pip ${i < filled ? "on" : ""}" data-pip="${cls}" data-m="${mid}" data-i="${i}" aria-label="${cls === "w" ? "Wound box" : cls === "c" ? "Cub wound box" : "Ki"} ${label}"></button>`;
-  if (cls !== "w") {
+  if (cls !== "w" && cls !== "c") {   /* wound tracks (Kazuo's Cub too) deplete right to left */
     let h = `<div class="pips">`;
     for (let i = 0; i < n; i++) h += box(i, i + 1);
     return h + `</div>`;
@@ -445,7 +448,7 @@ function renderPlay() {
       ${(d.equip || []).length ? `<div><h4>Attached cards</h4>${d.equip.map(e => `<p class="${eqOff(m, e.n) ? "eq-off" : ""}"><button class="rule" data-eqcard="${esc(e.n)}" data-m="${m.id}">${esc(e.n)}</button>${eqOff(m, e.n) ? " (discarded)" : ""}: ${esc(e.d)}</p>`).join("")}</div>` : ""}
       ${d.traits ? `<div><h4>Traits</h4>${traitBlock(d.traits, "")}</div>` : ""}
       ${d.feats.length ? `<div><h4>Ki feats</h4>${d.feats.map(f => `<p><b>${esc(f.n)}</b> (${f.c} Ki, ${esc(f.tm)}${f.sub ? ", " + esc(f.sub) : ""}${f.limText ? ", " + esc(f.limText) : ""}): ${esc(f.d)}</p>`).join("")}</div>` : ""}
-      ${d.notes.length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d)}</p>`).join("")}</div>` : ""}
+      ${d.notes.length ? `<div><h4>Unique effects</h4>${d.notes.map(n => `<p><b>${esc(n.n)}</b>: ${esc(n.d).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : ""}
       ${d.immune.length ? `<div><h4>Immune to</h4><p>${d.immune.join(", ")}</p></div>` : ""}
       <p class="tap-hint">Underlined rules open their definition.</p>
     </div>` : "";
@@ -754,6 +757,7 @@ document.addEventListener("click", e => {
     if (cubFull(m) && hasLS(m)) toast(`The Cub's boxes are all marked: ${m.def.name} is on Last Stand until the End Phase`, true);
     return;
   }
+  if (ds.pbto) { const t = find(ds.pbto); closeSheet(); if (!t) return; mutate(() => poolApply(t, ds.pbk, ds.pbf)); return toast(`${t.def.name}: +1 ${ds.pbk === "rp" ? "Ranged" : "Melee"} Pool until the End Phase (${ds.pbf})`, true); }
   if (ds.vgive) { const m = find(ds.vgive); return m && sheet(virtueGiveSheet(m, gameCtx(), "")); }
   if (ds.vto) { const m = find(ds.vfrom), t = find(ds.vto); closeSheet(); if (!m || !t) return;
     mutate(() => { t.states.Virtue = 1; m.used.Virtue = "OpT"; }); return toast(`${t.def.name} has a Virtue Token`, true); }
@@ -781,7 +785,8 @@ document.addEventListener("click", e => {
     mutate(() => { if (!xCost(f)) kiSpend(m, S.cards, f.c); if (f.lim) m.used[f.n] = f.lim; useShameFeat(m, f); eqNote = attachAfterFeat(m, f); if (f.n === "Fly High" && isCombined(m)) formSplit(S, m, newModel); });
     if (eqNote) return toast(`${m.def.name}: ${f.n} (−${f.c} Ki).${eqNote}`, true);
     if (f.n === "Fly High" && isMizuko(m)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.", true);
-    if (f.n === "Eight Petal Comet" && m.partOf) return sheet(formSheet(m, "form")); return toast(xCost(f) ? `${m.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${m.def.name}: ${f.n} (−${f.c} Ki)`, true); }
+    if (f.n === "Eight Petal Comet" && m.partOf) return sheet(formSheet(m, "form"));
+    if (poolFeat(f, S.cards)) return sheet(poolSheet(m, f, gameCtx(), "")); return toast(xCost(f) ? `${m.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${m.def.name}: ${f.n} (−${f.c} Ki)`, true); }
   if (ds.detail) { openDetail.has(ds.detail) ? openDetail.delete(ds.detail) : openDetail.add(ds.detail); return render(); }
   if (ds.rule) return glossSheet(ds.rule);
   if (ds.eqcard && ds.m) { const m = find(ds.m); return m && sheet(attachSheetHTML(m, m.def, ds.eqcard, `data-m="${m.id}"`)); }

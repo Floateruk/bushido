@@ -180,7 +180,7 @@ function shameCtl(m, cards, attr, gone) {
 }
 /* The card as it plays now: Passing the Night, attached cards that change the profile, The Shiho Return.
    ctx (optional) = { models, def(model), inPlay(model), turn } for rules that look at the rest of the warband. */
-function themeDef(d, m, cards, ctx) { return virtueDef(cubDef(srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx), m), m, cards); }
+function themeDef(d, m, cards, ctx) { return poolDef(virtueDef(cubDef(srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx), m), m, cards), m, cards); }
 function ptnDef(d, m, cards) {
   if (!ptnModel(d, cards) || ((m && m.states) || {}).Shame) return d;
   const o = JSON.parse(JSON.stringify(d));
@@ -319,6 +319,9 @@ function srLine(d, m, cards, ctx) {
     if (sk.recruited) bits.push("Eagle's Flight Defence (1)");
   }
   if (hasType(d, "loyal")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
+  if (virtueRange(d)) bits.push((m && m.used || {}).Virtue ? "Virtue Token given this turn" : `Virtue Token not given yet this turn (${virtueRange(d)[1]}")`);
+  if (m && m.virtueFx) bits.push(m.virtueFx === "dodge" ? "Virtue: Dodge (1) and Ranged Defence (1) until the End Phase" : "Virtue: Endurance until the End Phase");
+  ((m && m.poolFx) || []).forEach(x => bits.push(`${x.from}: +1 ${x.k === "rp" ? "Ranged" : "Melee"} Pool until the End Phase`));
   const txt = bits.filter(Boolean);
   return txt.length ? `<p class="theme-line">The Shiho Return: ${txt.map(esc).join(" · ")} (shown on the card).</p>` : "";
 }
@@ -379,11 +382,14 @@ function virtueGiveSheet(m, ctx, attr) {
 }
 function virtueSpendSheet(m, ctx, attr) {
   const d = ctx.def(m), live = n => ctx.models.find(x => norm(ctx.def(x).name) === n && ctx.inPlay(x)), opts = [];
-  if (live("shiho keita") && hasType(d, "loyal")) opts.push(["walk", "Keita: Walk this model 1\""], ["btb", "Keita: move out of BtB with an enemy until it leaves its ZoC"], ["dodge", "Keita: Dodge (1) and Ranged Defence (1) until the End Phase"], ["endurance", "Keita: Endurance until the End Phase"]);
-  if (live("shiho zanji") && hasType(d, "samurai")) opts.push(["boost", "Zanji: next Ki Feat this activation, all its Ki Boosts cost 0 (once)"]);
-  opts.push(["plain", "Spend it with no bonus"]);
+  const btn = (k, t, sub) => `<button class="btn ${k === "plain" ? "" : "primary"}" data-${attr}vuse="${k}" data-${attr}vm="${m.id}">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+  if (live("shiho keita") && hasType(d, "loyal")) opts.push(`<h4 class="c-h">Keita (Loyal models)</h4>`,
+    btn("walk", "Walk this model 1\""), btn("btb", "Move out of BtB with an enemy", "until it leaves that model's ZoC"),
+    btn("dodge", "Dodge (1) and Ranged Defence (1)", "until the End Phase, shown on the card"), btn("endurance", "Endurance", "until the End Phase, shown on the card"));
+  if (live("shiho zanji") && hasType(d, "samurai")) opts.push(`<h4 class="c-h">Zanji (Samurai models)</h4>`, btn("boost", "Free Ki Boosts", "the next Ki Feat this activation uses all its Ki Boosts at 0 Ki, once"));
+  opts.push(`<h4 class="c-h">No bonus</h4>`, btn("plain", "Spend it with no bonus"));
   return `<h3>Spend the Virtue Token</h3><p class="sub">${esc(d.name)} · any time it could use an Instant Ki Feat · one bonus per token</p>
-    <div class="row form-choice">${opts.map(([k, t]) => `<button class="btn ${k === "plain" ? "" : "primary"}" data-${attr}vuse="${k}" data-${attr}vm="${m.id}">${esc(t)}</button>`).join("")}</div>`;
+    <div class="row form-choice">${opts.join("")}</div>`;
 }
 /* apply a spend choice; returns the toast text */
 function virtueUse(m, k, ctx) {
@@ -393,4 +399,26 @@ function virtueUse(m, k, ctx) {
   const after = keita ? " Keita may Walk 1\" at the end of this activation." : "";
   return ({ walk: "Virtue spent: Walk 1\".", btb: "Virtue spent: move out of BtB until it leaves the enemy's ZoC.", dodge: "Virtue spent: Dodge (1) and Ranged Defence (1) until the End Phase (on the card).",
     endurance: "Virtue spent: Endurance until the End Phase (on the card).", boost: "Virtue spent: the next Ki Feat this activation has free Ki Boosts.", plain: "Virtue spent." })[k] + after;
+}
+
+/* ---------- Keirō (Sayaka) and Jocho (Zanji), Shiho Errata list only ----------
+   After the feat is used, pick the Target (friendly Faction Samurai within 6": Keirō one costing more rice than the user,
+   Jocho one costing less) and Melee or Ranged Pool; +1 to it shows on that card until the End Phase (`m.poolFx`). */
+const POOL_FEATS = { keiro: 1, jocho: -1 };
+const poolFeat = (f, cards) => hasSR(cards) && !!f && POOL_FEATS[norm(f.n)] !== undefined;
+function poolSheet(m, f, ctx, attr) {
+  const dir = POOL_FEATS[norm(f.n)], r = +ctx.def(m).rice || 0, d0 = ctx.def(m);
+  const ok = ctx.models.filter(x => x !== m && ctx.inPlay(x) && srFaction(ctx.def(x)) && hasType(ctx.def(x), "samurai") && (dir > 0 ? +ctx.def(x).rice > r : +ctx.def(x).rice < r));
+  const row = x => `<div class="pb-row"><b>${esc(ctx.def(x).name)}</b> <span class="muted">RC ${esc(ctx.def(x).rice)}</span><span class="pb-btns">
+    <button class="btn small primary" data-${attr}pbto="${x.id}" data-${attr}pbk="mp" data-${attr}pbf="${esc(f.n)}">+1 Melee Pool</button>
+    <button class="btn small" data-${attr}pbto="${x.id}" data-${attr}pbk="rp" data-${attr}pbf="${esc(f.n)}">+1 Ranged Pool</button></span></div>`;
+  return `<h3>${esc(f.n)}: choose the Target</h3><p class="sub">${esc(d0.name)} · friendly Faction Samurai within 6" costing ${dir > 0 ? "more" : "less"} than ${r} rice · until the End Phase</p>
+    ${ok.map(row).join("") || `<p class="muted">No friendly model qualifies right now.</p>`}`;
+}
+function poolApply(t, k, from) { t.poolFx = [...(t.poolFx || []), { k: k === "rp" ? "rp" : "mp", from }]; }
+function poolDef(d, m, cards) {
+  const fx = (m && m.poolFx) || []; if (!fx.length || !hasSR(cards)) return d;
+  const o = JSON.parse(JSON.stringify(d)); o.stats = { ...o.stats };
+  for (const x of fx) o.stats[x.k] = String((parseInt(o.stats[x.k], 10) || 0) + 1);
+  return o;
 }
