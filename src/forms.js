@@ -180,7 +180,7 @@ function shameCtl(m, cards, attr, gone) {
 }
 /* The card as it plays now: Passing the Night, attached cards that change the profile, The Shiho Return.
    ctx (optional) = { models, def(model), inPlay(model), turn } for rules that look at the rest of the warband. */
-function themeDef(d, m, cards, ctx) { return poolDef(virtueDef(cubDef(srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx), m), m, cards), m, cards); }
+function themeDef(d, m, cards, ctx) { return distaffDef(poolDef(virtueDef(cubDef(srDef(equipDef(ptnDef(d, m, cards), m), m, cards, ctx), m), m, cards), m, cards), m, cards, ctx); }
 function ptnDef(d, m, cards) {
   if (!ptnModel(d, cards) || ((m && m.states) || {}).Shame) return d;
   const o = JSON.parse(JSON.stringify(d));
@@ -269,6 +269,7 @@ function equipDef(d, m) {
   if (!eqs.length) return d;
   const o = JSON.parse(JSON.stringify(d));
   for (const e of eqs) {
+    if (e.adds.types) o.types = [...new Set([...(o.types || []), ...e.adds.types])];
     if (e.adds.traits) o.traits = e.adds.traits.reduce(mergeTok, BP.splitTop(o.traits || "").map(t => t.trim())).join(", ");
     if (e.adds.weapon) {
       const mel = (o.weapons || []).filter(w => !w.range), w = mel.find(x => norm(x.n) === norm(e.adds.weapon.n)) || mel[0];
@@ -323,6 +324,7 @@ function srLine(d, m, cards, ctx) {
   let dgLine = "";
   if (dg) { const x = (dg.match(/\d+/) || ["?"])[0];
     dgLine = (`Disguised (${x}): enemies with Ki 1 or less can't Target her or move into BtB with her; Ki 2+ must first pass a Ki Challenge Test (${x}), failing ends their activation; lost when she declares Melee, Ranged, Charge or Scenario, uses Bodyguard or is in a Melee Exchange (tap the chip to remove it).`); }
+  if (distaffApplies(d, m, cards, ctx)) bits.push("Distaff Wolf: Melee Pool Ki Boost costs 1 less");
   if (virtueRange(d)) bits.push((m && m.used || {}).Virtue ? "Virtue Token given this turn" : `Virtue Token not given yet this turn (${virtueRange(d)[1]}")`);
   if (m && m.virtueFx) bits.push(m.virtueFx === "dodge" ? "Virtue: Dodge (1) and Ranged Defence (1) until the End Phase" : "Virtue: Endurance until the End Phase");
   ((m && m.poolFx) || []).forEach(x => bits.push(`${x.from}: +1 ${x.k === "rp" ? "Ranged" : "Melee"} Pool until the End Phase`));
@@ -386,7 +388,7 @@ function virtueGiveSheet(m, ctx, attr) {
     <div class="row form-choice">${ok.map(x => `<button class="btn" data-${attr}vto="${x.id}" data-${attr}vfrom="${m.id}">${esc(ctx.def(x).name)}</button>`).join("") || `<p class="muted">No friendly model can take one now.</p>`}</div>`;
 }
 function virtueSpendSheet(m, ctx, attr) {
-  const d = ctx.def(m), live = n => ctx.models.find(x => norm(ctx.def(x).name) === n && ctx.inPlay(x)), opts = [];
+  const d = equipDef(ctx.def(m), m), live = n => ctx.models.find(x => norm(ctx.def(x).name) === n && ctx.inPlay(x)), opts = [];
   const btn = (k, t, sub) => `<button class="btn ${k === "plain" ? "" : "primary"}" data-${attr}vuse="${k}" data-${attr}vm="${m.id}">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
   if (live("shiho keita") && hasType(d, "loyal")) opts.push(`<h4 class="c-h">Keita (Loyal models)</h4>`,
     btn("walk", "Walk this model 1\""), btn("btb", "Move out of BtB with an enemy", "until it leaves that model's ZoC"),
@@ -434,4 +436,24 @@ function startStates(d) {
   const st = {};
   for (const e of (d && d.equip) || []) if (e.startState) st[e.startState] = 1;
   return st;
+}
+
+/* ---------- Distaff Wolf (Shiho Errata list: Kazuo) ----------
+   The attached model gains Loyal (equipDef, adds.types). While it is in play, it and every friendly Loyal Samurai
+   costing less rice pay 1 less Ki for the Melee Pool Ki Boost (never below 1): the card shows the cheaper boost. */
+function distaffSource(ctx) {
+  if (!ctx || !ctx.models) return null;
+  return ctx.models.find(x => ctx.inPlay(x) && ((ctx.def(x).equip) || []).some(e => e.distaff && !eqOff(x, e.n))) || null;
+}
+function distaffApplies(d, m, cards, ctx) {
+  if (!hasSR(cards)) return false;
+  const src = distaffSource(ctx); if (!src) return false;
+  if (src === m) return true;
+  return srLoyalSamurai(d) && +d.rice < +ctx.def(src).rice;
+}
+function distaffDef(d, m, cards, ctx) {
+  if (!distaffApplies(d, m, cards, ctx) || !(parseInt(d.stats && d.stats.mb, 10) > 1)) return d;
+  const o = JSON.parse(JSON.stringify(d));
+  o.stats.mb = String(Math.max(1, parseInt(o.stats.mb, 10) - 1));
+  return o;
 }

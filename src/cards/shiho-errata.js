@@ -1,4 +1,5 @@
 /* Shiho Errata: "Tunnels and Talons", The Shiho Return list (Shiho Clan, 100 rice, Weeping Sky cycle), 4 Dec 2026.
+   5 Dec 2026: Distaff Wolf on Kazuo (he gains Loyal); The Unfurled Wing and Lord of the Jwar Isles dropped.
    PLAYTEST: built on the Dev Jan Errata (approved, ready for playtest, not yet released). The profiles below are the
    printed Shiho cards with that errata applied:
    - Shiho Hiroto: 25 rice (card 27), Types add Soke, Prowess [Melee](2).
@@ -96,6 +97,8 @@ const equip = [
     d: "Attached model gains Ranged Defence (1). Ranged Defence (1): A model making a Ranged Attack against this model modifies the Challenge Number of the test by 1." },
   { n: "Minimoto Steel Blade", kind: "Equipment", rice: 2, adds: { weapon: { n: "Katana", t: ["Pierce (2)"] } },
     d: "One of the Attached model's Melee Weapons gains Pierce (2). Requirement [Samurai]" },
+  { n: "Distaff Wolf", kind: "Enhancement", rice: 2, cycle: "Weeping Sky", adds: { types: ["Loyal"] }, distaff: true,
+    d: "Attached model gains the Loyal Type. Attached model and Friendly Loyal Samurai models with a Rice Cost of less than the Attached model reduce the cost of their Melee Pool Ki Boost by one. Requirement [Wolf & Samurai]" },
   { n: "Lord of the Jwar Isles", kind: "Enhancement", rice: 1, discardWhen: "Enemy failed the Ki test",
     d: "When an Enemy model that is not a Samurai or Ashigaru declares an action which will bring it into BtB with the Attached model, or Targets the Attached model with a Ranged Attack or Ki Feat, it must make a Ki Challenge Test (5). If the Enemy model is successful, resolve the action as normal. If unsuccessful, its activation ends before any movement, it removes an Activation Counter, and then this card is discarded. This is a Trap effect. Only one Trap effect may be declared once per activation. Requirement [Loyal & Samurai]" },
   { n: "Straw Hat", kind: "Equipment", rice: 1, cycle: "Weeping Sky", adds: { traits: ["Disguised (2)"] }, startState: "Disguised 2",
@@ -132,12 +135,12 @@ const list = {
   sub: "Risen Sun [100 Rice] (Shiho Clan, The Shiho Return, errata playtest, Weeping Sky)",
   models: [
     ["Shiho Hiroto", ["Tengu Feather Charm"]],
-    ["Tanaka Kazuo & Heir", ["Minimoto Steel Blade"]],
-    ["Shiho Zanji", ["Lord of the Jwar Isles", "Talon Medallion"]],
+    ["Tanaka Kazuo & Heir", ["Minimoto Steel Blade", "Distaff Wolf"]],
+    ["Shiho Zanji", ["Talon Medallion"]],
     ["Shiho Keita", ["Talon Medallion"]],
     ["Shiho Sayaka", ["Straw Hat"]]
   ],
-  cards: ["The Shiho Return (Errata)", "Hidden Eyrie", "Hidden Tunnel Entrance", "Lay of the Land", "The Unfurled Wing"]
+  cards: ["The Shiho Return (Errata)", "Hidden Eyrie", "Hidden Tunnel Entrance", "Lay of the Land"]
 };
 
 module.exports = { models, equip, cards, list, glossary, listOnly: true };
