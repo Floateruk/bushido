@@ -290,14 +290,19 @@ function equipDef(d, m) {
    Applied on the card while the warband has the theme (`srDef`), shown as a line under the tracks (`srLine`):
    - Turn 1: Faction models gain Endurance and suffer no melee penalty for having Run.
    - Loyal & Samurai models (both types): Katana melee weapons gain Reach.
-   - A Soke recruited: Loyal & Samurai models gain Eagle's Flight Defence (1).
-   - A Soke in play (not killed, not Elsewhere): Loyal models' Special Defences cost 1 less (not below 0).
+   - A Soke recruited: Shiho Loyal & Booted models gain Eagle's Flight Defence (1).
+   - A Soke in play (not killed, not Elsewhere): Samurai models' Special Defences cost 1 less (not below 0).
+   (Dev Jan errata "Ready 4 playtest 2", Dec 2026; the first version gave these to Loyal & Samurai and Loyal models.)
    The Flank parts (facing test, opponent's edge, extra counter) are reminders and Table options. */
 const SR = "the shiho return (errata)";   /* only the Shiho Errata list has this card: other Shiho Return lists are untouched */
 const hasSR = cards => (cards || []).some(c => c && norm(c.name || "") === SR);
 const hasType = (d, t) => ((d && d.types) || []).some(x => norm(x) === t);
 const srLoyalSamurai = d => hasType(d, "loyal") && hasType(d, "samurai");
 const srFaction = d => !!(d && d.faction) && !/ronin/i.test(d.faction);
+const hasTrait = (d, t) => BP.splitTop((d && d.traits) || "").some(x => norm(x.trim()).split(/[\s([]/)[0] === t);
+/* "Shiho Loyal & Booted": a Shiho model (faction, type or name) with the Loyal type and Booted (trait or type) */
+const srShioLoyalBooted = d => hasType(d, "loyal") && (hasType(d, "booted") || hasTrait(d, "booted")) &&
+  (hasType(d, "shiho") || /shiho/i.test((d && d.faction) || "") || /\bshiho\b/i.test((d && d.name) || ""));
 function srSoke(ctx) {
   if (!ctx || !ctx.models) return { recruited: false, inPlay: false };
   const soke = ctx.models.filter(x => hasType(ctx.def(x), "soke"));
@@ -305,16 +310,16 @@ function srSoke(ctx) {
 }
 function srDef(d, m, cards, ctx) {
   if (!hasSR(cards) || !d) return d;
-  const ls = srLoyalSamurai(d), loyal = hasType(d, "loyal"), t1 = ctx && ctx.turn === 1 && srFaction(d), sk = srSoke(ctx);
-  if (!ls && !t1 && !(loyal && sk.inPlay)) return d;
+  const ls = srLoyalSamurai(d), lb = srShioLoyalBooted(d), sam = hasType(d, "samurai"), t1 = ctx && ctx.turn === 1 && srFaction(d), sk = srSoke(ctx);
+  if (!ls && !t1 && !(lb && sk.recruited) && !(sam && sk.inPlay)) return d;
   const o = JSON.parse(JSON.stringify(d));
   if (t1) o.traits = mergeTok(BP.splitTop(o.traits || "").map(t => t.trim()), "Endurance").join(", ");
   o.weapons = (o.weapons || []).map(w => {
     if (w.range) return w;
     let toks = BP.splitTop(w.t || "").map(t => t.trim());
     if (ls && norm(w.n) === "katana") toks = mergeTok(toks, "Reach");
-    if (ls && sk.recruited) toks = mergeTok(toks, "Eagle's Flight Defence (1)");
-    if (loyal && sk.inPlay) toks = toks.map(t => /\bDefence \(\d+\)$/.test(t) && !/^Ranged Defence/i.test(t) ? t.replace(/\((\d+)\)$/, (_, n) => `(${Math.max(0, +n - 1)})`) : t);
+    if (lb && sk.recruited) toks = mergeTok(toks, "Eagle's Flight Defence (1)");
+    if (sam && sk.inPlay) toks = toks.map(t => /\bDefence \(\d+\)$/.test(t) && !/^Ranged Defence/i.test(t) ? t.replace(/\((\d+)\)$/, (_, n) => `(${Math.max(0, +n - 1)})`) : t);
     return { ...w, t: toks.join(", ") };
   });
   return o;
@@ -322,11 +327,9 @@ function srDef(d, m, cards, ctx) {
 function srLine(d, m, cards, ctx) {
   const bits = [], sk = srSoke(ctx);
   if (ctx && ctx.turn === 1 && srFaction(d)) bits.push("turn 1: Endurance, no melee penalty for having Run");
-  if (srLoyalSamurai(d)) {
-    if ((d.weapons || []).some(w => !w.range && norm(w.n) === "katana")) bits.push("Katana has Reach");
-    if (sk.recruited) bits.push("Eagle's Flight Defence (1)");
-  }
-  if (hasType(d, "loyal")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
+  if (srLoyalSamurai(d) && (d.weapons || []).some(w => !w.range && norm(w.n) === "katana")) bits.push("Katana has Reach");
+  if (srShioLoyalBooted(d) && sk.recruited) bits.push("Eagle's Flight Defence (1)");
+  if (hasType(d, "samurai")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
   const dg = Object.keys((m && m.states) || {}).find(k => /^Disguised\b/.test(k));
   let dgLine = "";
   if (dg) { const x = (dg.match(/\d+/) || ["?"])[0];
