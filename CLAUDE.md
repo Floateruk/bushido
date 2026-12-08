@@ -16,7 +16,11 @@ Pushing to `main` publishes it to https://floateruk.github.io/bushido/ within a 
   - Model card data (system design, keep for every model and list): `types` (the card's Type line, e.g. ["Samurai", "Shamed", "Takashi"]),
     shown under the name (`typesLine`) and used by rules that name a type (theme benefits, banner, Believer...); `rice` (the cost printed on the card).
     The card header shows "RC n" (`rcTag`/`riceOf` in forms.js); Mizuko and Shōgo-Ryu have a cost only while combined (23), split each shows "RC Su". Lists imported from newrecruit
-    PDFs have no types yet (the parser stops at the Categories footer): add them in a `cards/*.js` set or teach the parser.
+    PDFs have no types (the parser stops at the Categories footer): `cards/types.js` fills them by model name (build_seed.js, only where a set gives none;
+    the app also borrows them from the library by name for older saved models, `typesOf`). Add new models there; a set's own `types` from the card wins.
+  - Community data: github.com/GCT-Studios/bushido-data (the newrecruit catalogues: every faction's profiles, categories, feats, trait texts) is a
+    good first source for new lists and types, but it is unofficial and sometimes behind the rulebook or the printed card. Rule definitions come from the
+    rulebook (`cards/rules-glossary.js`); faction rules not in the rulebook come from that data (`cards/rules-community.js`).
   - `cards/*.js`: card sets transcribed by hand (e.g. from card images) for lists whose PDF lacks rules.
     `node src/build_seed.js` merges them into `seed.json` (a set's `list` becomes a ready-made warband; its models can also be library cards, with per-model overrides such as rice or name); bump `SEED_REV` there when card data changes,
     and installed apps apply it once on next open (library, matching warband, and games in progress).

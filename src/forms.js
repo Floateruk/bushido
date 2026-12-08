@@ -116,7 +116,14 @@ const formPill = m => m.partOf ? (formDead(m) ? "" : m.elsewhere ? `<span class=
   : isMizuko(m) && !formDead(m) ? `<span class="pill xwhere">${m.dragonGone ? "Mizuko alone" : "Split from Shōgo-Ryu"}</span>` : "";
 
 /* Model types from the card (Samurai, Shisai, Dragon...), shown under the name */
-const typesLine = d => (d.types || []).length ? `<small class="m-types">${d.types.map(esc).join(" · ")}</small>` : "";
+/* types from the card; models saved before types were added (tests, imported lists) borrow them from the library by name */
+function typesOf(d) {
+  if ((d.types || []).length) return d.types;
+  const c = typeof LIB !== "undefined" && LIB.cards && LIB.cards[norm(String(d.name || "").replace(/\s*\([A-Z]\)$/, ""))];
+  const m = c && (c.models || []).find(x => (x.types || []).length);
+  return m ? m.types : [];
+}
+const typesLine = d => { const t = typesOf(d); return t.length ? `<small class="m-types">${t.map(esc).join(" · ")}</small>` : ""; };
 
 /* Rice cost as printed on the card. Mizuko and Shōgo-Ryu only have one while combined (23); split, each shows "Su". */
 function riceOf(m) { const n = (m.def || m).rice; return /^\d+$/.test(String(n)) ? +n : null; }
