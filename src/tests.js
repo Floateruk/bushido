@@ -218,10 +218,10 @@ function xCtx(side) {
   return { models: side.models, def: xDef, inPlay: x => !xGone(x) && ((tableModel(x.id) || {}).where !== "elsewhere") && !x.elsewhere, turn };
 }
 function xModelHTML(tm, side, sd) {
-  const cards = side.cards, bst = bannerState(tm, side.models, true), ctx = xCtx(side), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards, ctx), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
+  const cards = side.cards, bst = bannerState(tm, side.models, true), ctx = xCtx(side), locked = shameLocked(cards, side.models, xGone), d = bannerDef(themeDef(fixDef(xDef(tm)), tm, cards, ctx), bst), st = d.stats || {}, gone = xGone(tm), ls = xOnLS(tm), w = xW(tm), cap = +d.kiCap || 0;
   const weapons = (d.weapons || []).filter(x => !(!x.s && /,/.test(x.n)));
   const feats = (d.feats || []).map(f => {
-    const used = f.lim && (tm.used || {})[f.n], off = featOff(tm, f), can = !gone && !used && !off && kiAvail(tm, cards) >= kiCost(f) && !(shameFeat(f) && !(tm.states || {}).Shame);
+    const used = f.lim && (tm.used || {})[f.n], off = featOff(tm, f), can = !gone && !used && !off && kiAvail(tm, cards) >= kiCost(f) && !(shameFeat(f) && (locked || !(tm.states || {}).Shame));
     return `<button class="feat ${used ? "used" : ""} ${off ? "eq-gone" : ""}" data-xfeat="${esc(f.n)}" data-xm="${tm.id}" ${can ? "" : "disabled"} title="${esc(f.d || "")}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
   }).join("");
   const open = xOpen.has(tm.id);
@@ -237,8 +237,9 @@ function xModelHTML(tm, side, sd) {
     ${cubTrack(tm, d, (n, c) => xPips(n, c, "c", tm.id))}
     ${usesPool(d, cards) ? poolLine(d, cards, "xpool", sd + ":" + cards.indexOf(communalCard(cards))) : cap ? `<div class="track k"><span class="track-label">Ki</span>${xPips(cap, tm.ki || 0, "k", tm.id)}<span class="track-val num"><b>${tm.ki || 0}</b> <span class="muted">+${+d.kiGen || 0} each turn</span></span></div>` : ""}
     ${themeLine(d, tm, cards, ctx)}
+    ${shameLockLine(tm, locked, gone)}
     ${gone ? "" : bannerLine(bst, "xbanner", tm.id, bst && bst.on ? bannerFoes(tm) : null)}
-    <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}${virtueBtns(tm, d, cards, gone, "x")}</div>
+    <div class="states">${shameCtl(tm, cards, `data-xshame="1" data-xm="${tm.id}" data-d`, gone, locked)}${xChips(tm, hasPTN(cards))}${gone ? "" : `<button class="add-state" data-xaddstate="${tm.id}">+ State</button>`}${virtueBtns(tm, d, cards, gone, "x")}</div>
     ${feats ? `<div class="feats">${feats}</div>` : ""}
     ${d.traits ? traitBlock(d.traits, "xtraits") : ""}
     <button class="more" data-xdetail="${tm.id}">${open ? "Hide card ▴" : "Full card ▾"}</button>
@@ -386,7 +387,8 @@ document.addEventListener("click", e => {
     return toast(xCost(f) ? `${tm.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${tm.def.name}: ${f.n} (−${f.c} Ki)`);
   }
   if (d.xbanner) { const [bm] = findTM(tg, d.xbanner); if (bm) return xChange(tg, bm, () => { bm.banner = !bm.banner; }); }
-  if (d.xshame && tm) { if (+d.d > 0) { const no = stateRefused(tm, "Shame"); if (no) return toast(no); } return xChange(tg, tm, () => { const n = (tm.states.Shame || 0) + +d.d; if (n <= 0) delete tm.states.Shame; else tm.states.Shame = n; }); }
+  if (d.xhk) { const [hm] = findTM(tg, d.xhk); $("toastHost").innerHTML = ""; return hm && xChange(tg, hm, () => { if (--hm.states.Shame <= 0) delete hm.states.Shame; }); }
+  if (d.xshame && tm) { if (+d.d < 0 && shameLocked(tg.sides[findTM(tg, tm.id)[1]].cards, tg.sides[findTM(tg, tm.id)[1]].models, xGone)) return toast(SHAME_LOCK, false, `<button data-xhk="${tm.id}">Hari-Kiri: remove</button>`); if (+d.d > 0) { const no = stateRefused(tm, "Shame"); if (no) return toast(no); } return xChange(tg, tm, () => { const n = (tm.states.Shame || 0) + +d.d; if (n <= 0) delete tm.states.Shame; else tm.states.Shame = n; }); }
   if (d.xaddstate && tm) return xStateSheet(tg, findTM(tg, d.xaddstate)[0]);
   if (d.xaddstate) return xStateSheet(tg, findTM(tg, d.xaddstate)[0]);
   if (d.xpick && tm) { closeSheet(); const no = stateRefused(tm, d.xpick); if (no) return toast(no); return xChange(tg, tm, () => { tm.states[d.xpick] = (tm.states[d.xpick] || 0) + 1; }); }

@@ -180,10 +180,15 @@ const shameCap = d => norm((d && d.name) || "") === "ton" ? 99 : 1;
 const ptnModel = (d, cards) => hasPTN(cards) && ((d && d.types) || []).some(t => /^(samurai|shisai)$/i.test(t));
 /* Shame has a counter of its own on every model card in these warbands (shameCtl), so it is not in the state picker or chips */
 const stateList = cards => STATES;
-function shameCtl(m, cards, attr, gone) {
+/* Ton killed or removed: Friendly models can't have Shame Tokens removed, except by the Hari-Kiri Ki Feat.
+   Worked out from the warband each time, so undoing his death lifts it. */
+const shameLocked = (cards, models, isGone) => hasPTN(cards) && (models || []).some(x => norm((x.def || {}).name || "") === "ton" && isGone(x));
+const SHAME_LOCK = "Ton is gone: Shame can only be removed by the Hari-Kiri Ki Feat.";
+const shameLockLine = (m, locked, gone) => locked && !gone && (m.states || {}).Shame ? `<p class="theme-line shamed">${SHAME_LOCK}</p>` : "";
+function shameCtl(m, cards, attr, gone, locked) {
   if (!hasPTN(cards) || gone) return "";
   const n = (m.states || {}).Shame || 0, cap = shameCap(m.def);
-  return `<span class="shame-ctl ${n ? "on" : ""}" title="Shame Tokens${cap > 1 ? "" : " (one each, only Ton can hold more)"}"><span class="shame-l">Shame</span><button class="step" ${attr}="-1" ${n ? "" : "disabled"} aria-label="Remove a Shame Token">−</button><span class="c num">${n}</span><button class="step" ${attr}="1" ${n >= cap ? "disabled" : ""} aria-label="Give a Shame Token">+</button></span>`;
+  return `<span class="shame-ctl ${n ? "on" : ""} ${locked ? "locked" : ""}" title="${locked ? SHAME_LOCK : `Shame Tokens${cap > 1 ? "" : " (one each, only Ton can hold more)"}`}"><span class="shame-l">Shame</span><button class="step" ${attr}="-1" ${n ? "" : "disabled"} aria-label="Remove a Shame Token">−</button><span class="c num">${n}</span><button class="step" ${attr}="1" ${n >= cap ? "disabled" : ""} aria-label="Give a Shame Token">+</button></span>`;
 }
 /* The card as it plays now: Passing the Night, attached cards that change the profile, The Shiho Return.
    ctx (optional) = { models, def(model), inPlay(model), turn } for rules that look at the rest of the warband. */

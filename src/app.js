@@ -232,6 +232,8 @@ if (!LIB.glossary["Last Stand"]) LIB.glossary["Last Stand"] = "If this model is 
 const gameCtx = () => ({ models: S.models, def: x => x.def, inPlay: x => alive(x) && !x.elsewhere, turn: S.turn });
 const findAny = id => S.models.find(x => x.id === id) || S.opp.models.find(x => x.id === id);
 
+const shameOff = () => shameLocked(S.cards, S.models, x => !alive(x));
+
 /* ---------- Phase flow ---------- */
 const PH = [["deploy", "Deploy"], ["start", "Start"], ["main", "Main"], ["end", "End"]];
 function nextPhase() {
@@ -434,7 +436,7 @@ function renderPlay() {
     const pills = formPill(m) + (dead ? `<span class="pill dead">Dead</span>` : ls ? `<button class="pill ls" data-rule="Last Stand">Last Stand</button>` : d.zeroKiSlow && m.ki === 0 ? `<span class="pill slow">Slow</span>` : "");
     const feats = d.feats.map(f => {
       const used = f.lim && m.used[f.n], gone = featOff(m, f);
-      const can = !dead && !used && !gone && kiAvail(m, S.cards) >= kiCost(f) && !(f.n === "Fly High" && S.phase !== "main") && !(f.n === "Eight Petal Comet" && S.phase !== "start") && !(shameFeat(f) && !m.states.Shame);
+      const can = !dead && !used && !gone && kiAvail(m, S.cards) >= kiCost(f) && !(f.n === "Fly High" && S.phase !== "main") && !(f.n === "Eight Petal Comet" && S.phase !== "start") && !(shameFeat(f) && shameOff()) && !(shameFeat(f) && !m.states.Shame);
       return `<button class="feat ${used ? "used" : ""} ${gone ? "eq-gone" : ""}" data-feat="${esc(f.n)}" data-m="${m.id}" ${can ? "" : "disabled"} title="${esc(f.d)}${f.from ? ` (${esc(f.from)})` : ""}"><span class="cost">${f.c}</span>${esc(f.n)}${f.lim ? ` · ${f.lim}` : ""}</button>`;
     }).join("");
     const st = d.stats;
@@ -458,8 +460,9 @@ function renderPlay() {
       ${cubTrack(m, d, (n, c) => pips(n, c, "c", m.id))}
       ${usesPool(d, S.cards) ? poolLine(d, S.cards, "pool", S.cards.indexOf(communalCard(S.cards))) : d.kiCap > 0 ? `<div class="track k"><span class="track-label">Ki</span>${pips(d.kiCap, m.ki, "k", m.id)}<span class="track-val num"><b>${m.ki}</b> +${d.kiGen}</span></div>` : ""}
       ${themeLine(d, m, S.cards, ctx)}
+      ${shameLockLine(m, shameOff(), dead)}
       ${dead ? "" : bannerLine(bst, "banner", m.id)}
-      <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead)}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}${virtueBtns(m, d, S.cards, dead, "")}</div>
+      <div class="states">${shameCtl(m, S.cards, `data-st="Shame" data-m="${m.id}" data-d`, dead, shameOff())}${chipsFor(m, hasPTN(S.cards))}${dead ? "" : `<button class="add-state" data-addstate="${m.id}">+ State</button>`}${virtueBtns(m, d, S.cards, dead, "")}</div>
       ${feats ? `<div class="feats">${feats}</div>` : ""}
       <button class="more" data-detail="${m.id}">${openDetail.has(m.id) ? "Hide card ▴" : "Card details ▾"}</button>
       ${detail}
@@ -777,7 +780,8 @@ document.addEventListener("click", e => {
   if (ds.banner) { const m = find(ds.banner); return mutate(() => { m.banner = !m.banner; }); }
   if (ds.pick) { const m = find(ds.m); closeSheet(); const no = stateRefused(m, ds.pick); if (no) return toast(no); openChip = `${m.id}:${ds.pick}`; return mutate(() => { m.states[ds.pick] = (m.states[ds.pick] || 0) + 1; }); }
   if (ds.chip) { openChip = openChip === ds.chip ? null : ds.chip; return render(); }
-  if (ds.st) { const m = find(ds.m); if (+ds.d > 0) { const no = stateRefused(m, ds.st); if (no) return toast(no); } return mutate(() => { const n = (m.states[ds.st] || 0) + +ds.d; if (n <= 0) { delete m.states[ds.st]; openChip = null; } else m.states[ds.st] = n; }); }
+  if (ds.hk) { const m = find(ds.hk); $("toastHost").innerHTML = ""; return mutate(() => { if (--m.states.Shame <= 0) delete m.states.Shame; }); }
+  if (ds.st) { const m = find(ds.m); if (ds.st === "Shame" && +ds.d < 0 && shameOff()) return toast(SHAME_LOCK, false, `<button data-hk="${m.id}">Hari-Kiri: remove</button>`); if (+ds.d > 0) { const no = stateRefused(m, ds.st); if (no) return toast(no); } return mutate(() => { const n = (m.states[ds.st] || 0) + +ds.d; if (n <= 0) { delete m.states[ds.st]; openChip = null; } else m.states[ds.st] = n; }); }
   if (ds.feat) {
     const m = find(ds.m), f = m.def.feats.find(x => x.n === ds.feat);
     if (featOff(m, f)) return toast(`${f.from} has been discarded.`);
