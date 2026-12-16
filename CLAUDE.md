@@ -66,7 +66,7 @@ Pushing to `main` publishes it to https://floateruk.github.io/bushido/ within a 
   The Shiho Return (Errata), Shiho Errata list only (`src/cards/shiho-errata.js`, `listOnly`; rules key on the theme card, `srDef`/`srLine`):
   runfile of 16 Dec 2026. Souke (also "Soke") recruited: Loyal & Booted models gain Eagle's Flight Defence (1); a Souke in play: Samurai
   Special Defences −1; Loyal & Samurai get Reach on Katana and Daisho; turn 1 Endurance for Faction models. Kazuo has Hatred [Shiho Hiroto], so the
-  list is Hiroto, Zanji, Keita, Sayaka, Misaki, Giant Eagle (`flyHigh`: Table button, Elsewhere with Flank), Heimin (`uncloak`: Table select
+  list is the Idols build: Hiroto, Zanji, Keita, Sayaka, Misaki, Wimpie, Heimin, plus The Unfurled Wing (Next turn note on a Flank turn); the Giant Eagle card stays in the set (`flyHigh`: Table button, Elsewhere with Flank). Heimin (`uncloak`: Table select
   that swaps in a Loyal Samurai who is Elsewhere, moving Heimin's counters, Ki and states; `uncloak()` in table.js). Next turn on the Table
   notes Pass Tokens (that side's Faction models Elsewhere and not arriving are ignored), Fly High and Uncloak.
   Attached cards (Enhancement/Equipment, `attachTags`, `attachSheetHTML`, `attachFlip`, `attachAfterFeat`): each is an underlined tag on the

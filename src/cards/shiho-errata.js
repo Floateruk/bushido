@@ -1,7 +1,8 @@
 /* Shiho Errata: The Shiho Return list (Shiho Clan, 100 rice, Weeping Sky cycle).
    4 Dec 2026 "Tunnels and Talons" (Hiroto + Kazuo); 5 Dec Distaff Wolf on Kazuo.
-   16 Dec 2026: the newest runfile gives Kazuo Hatred [Shiho Hiroto], so the list is now "List 2" (Hiroto, Zanji, Keita,
-   Sayaka, Misaki, Giant Eagle, Heimin; Eyrie, Tunnel, Lay of the Land). Kazuo's card and his attached cards stay below
+   16 Dec 2026: the newest runfile gives Kazuo Hatred [Shiho Hiroto], so the list is now the Idols list "Eagle's Reach" (Hiroto, Zanji,
+   Keita, Sayaka, Misaki, Wimpie, Heimin; Talon Medallion on Keita and Wimpie, both copies for 1 rice; Eyrie, Tunnel, Lay of the Land,
+   The Unfurled Wing). The Giant Eagle's card stays below for reference. Kazuo's card and his attached cards stay below
    for reference but are not in the list.
    PLAYTEST: built on the Dev Jan Errata (approved, ready for playtest, not yet released). The profiles below are the
    printed Shiho cards with that errata applied:
@@ -110,6 +111,18 @@ const models = {
     ],
     notes: [{ n: "Wait", d: "When this model declares a Wait Action to remove Reload Markers, its Ranged Weapons gain Lightweight until the End Phase." }]
   },
+  "Shiho Wimpie": {
+    name: "Shiho Wimpie", card: "Shiho Wimpie", rice: 12, types: ["Loyal", "Samurai"], ...base,
+    stats: { name: "Shiho Wimpie", mp: "2", mb: "3", rp: "3", rb: "", mv: "4", mvb: "", ki: 2, kib: "", kic: 6, w: 6, size: "Small 30mm" },
+    w: 6, kiGen: 2, kiCap: 6,
+    traits: "Bravery, Booted, Flank, Prowess [Melee](1), Vengeance [Takashi]",
+    weapons: [{ n: "Katana", s: "+1", t: "Parry (1), Combo Attack (1), Sidestep Attack (0)", eq: false }],
+    feats: [
+      feat("Precision", 1, "Instant", "Personal", "OpT", "This model's Weapons gain Pierce (1) until the current action is resolved."),
+      feat("Nuki Do", 1, "Instant", "Personal", "OpT", "When this model does not have the Initiative, it gains +1 Melee Pool, Dodge (+1), and Defensive until the end of the current Melee Exchange.")
+    ],
+    notes: [{ n: "Starting Phase", d: "In the Starting Phase you may place this model within 1\" of its current position." }]
+  },
   "Giant Eagle": {
     name: "Giant Eagle", card: "Giant Eagle", rice: 14, types: ["Animal", "Bird", "Eagle"], ...base, flyHigh: true,
     riceNote: "Ronin card (14 rice each). Errata: counts as a Faction model in a Shiho Clan theme.",
@@ -188,13 +201,13 @@ const list = {
   models: [
     ["Shiho Hiroto", ["Tengu Feather Charm"]],
     ["Shiho Zanji", []],
-    ["Shiho Keita", []],
+    ["Shiho Keita", ["Talon Medallion"]],
     ["Shiho Sayaka", ["Straw Hat"]],
     ["Shiho Misaki", []],
-    ["Giant Eagle", []],
+    ["Shiho Wimpie", ["Talon Medallion"]],
     ["Heimin", []]
   ],
-  cards: ["The Shiho Return (Errata)", "Hidden Eyrie", "Hidden Tunnel Entrance", "Lay of the Land"]
+  cards: ["The Shiho Return (Errata)", "Hidden Eyrie", "Hidden Tunnel Entrance", "Lay of the Land", "The Unfurled Wing"]
 };
 
 module.exports = { models, equip, cards, list, glossary, listOnly: true };

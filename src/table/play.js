@@ -57,6 +57,8 @@ function startTurn(n) {
   }
   const flank = allModels().filter(m => m.where === "elsewhere" && m.flank && m.flankTurn === n).map(m => m.name);
   if (flank.length) notes.push(`Flank arrivals: ${flank.join(", ")}`);
+  for (const side of ["F", "E"]) if (sideHas(side, "the unfurled wing") && TBL.sides[side].models.some(m => m.where === "elsewhere" && m.flank && m.flankTurn === n && !isGoneT(m)))
+    notes.push(`The Unfurled Wing (${side === "F" ? "you" : "opponent"}): a model arrives by Flank this turn, so choose a Friendly model to gain Tactician (+1) before the Tactical Test`);
   for (const side of ["F", "E"]) if (srSide(side)) {
     const fa = TBL.sides[side].models.filter(m => m.where === "elsewhere" && m.flank && m.flankTurn === n && srFaction(cardOf(m, side) || {}));
     if (fa.length) notes.push(`The Shiho Return: ${fa.length} Faction arrival${fa.length > 1 ? "s" : ""}, so ${fa.length > 1 ? "that many" : "one"} enemy Ki Challenge Test${fa.length > 1 ? "s" : ""} (${4 + n}) to turn ${fa.length > 1 ? "them" : "it"}`);
