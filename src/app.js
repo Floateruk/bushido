@@ -781,9 +781,11 @@ document.addEventListener("click", e => {
   if (ds.feat) {
     const m = find(ds.m), f = m.def.feats.find(x => x.n === ds.feat);
     if (featOff(m, f)) return toast(`${f.from} has been discarded.`);
+    if (f.n === "Uncloak" && m.def.uncloak && (m.dmg || 0) > 0) return toast(`${m.def.name} is damaged: Uncloak only works while it is undamaged.`, true);
     let eqNote = "";
     mutate(() => { if (!xCost(f)) kiSpend(m, S.cards, f.c); if (f.lim) m.used[f.n] = f.lim; useShameFeat(m, f); eqNote = attachAfterFeat(m, f); if (f.n === "Fly High" && isCombined(m)) formSplit(S, m, newModel); });
     if (eqNote) return toast(`${m.def.name}: ${f.n} (−${f.c} Ki).${eqNote}`, true);
+    if (f.n === "Uncloak" && m.def.uncloak) return toast(UNCLOAK_NOTE, true);
     if (f.n === "Fly High" && isMizuko(m)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.", true);
     if (f.n === "Eight Petal Comet" && m.partOf) return sheet(formSheet(m, "form"));
     if (poolFeat(f, S.cards)) return sheet(poolSheet(m, f, gameCtx(), "")); return toast(xCost(f) ? `${m.def.name}: ${f.n}. Take off the X Ki you spend on the Ki track.` : `${m.def.name}: ${f.n} (−${f.c} Ki)`, true); }

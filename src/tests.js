@@ -365,6 +365,10 @@ document.addEventListener("click", e => {
   if (d.xfeat && tm) {
     const f = (tm.def.feats || []).find(x => x.n === d.xfeat); if (!f) return;
     if (featOff(tm, f)) return toast(`${f.from} has been discarded.`);
+    if (f.n === "Uncloak" && tm.def.uncloak) {
+      if ((tm.dmg || 0) > 0) return toast(`${tm.def.name} is damaged: Uncloak only works while it is undamaged.`);
+      if ((tbl() || {}).testId === tg.id && tableModel(tm.id)) return toast("Use the Uncloak list on Heimin's row on the Table: it spends the 2 Ki, swaps the models and moves Heimin's Ki and states.");
+    }
     const side = tg.sides[findTM(tg, tm.id)[1]], now = Date.now();
     let eqNote = "";
     xChange(tg, tm, () => {
@@ -374,6 +378,7 @@ document.addEventListener("click", e => {
       useShameFeat(tm, f);
       if (f.n === "Fly High" && isCombined(tm)) formSplit(side, tm, def => ({ def, dmg: 0, ki: 0, used: {}, states: {}, u: now }));
     });
+    if (f.n === "Uncloak" && tm.def.uncloak) return toast(UNCLOAK_NOTE);
     if (f.n === "Fly High" && isMizuko(tm)) return toast("Fly High: Mizuko stays (Ki, states and counters), Shōgo-Ryu goes Elsewhere with the dragon's wounds.");
     if (f.n === "Eight Petal Comet" && tm.partOf) return sheet(formSheet(tm, "xform"));
     if (poolFeat(f, side.cards)) return sheet(poolSheet(tm, f, xCtx(side), "x"));

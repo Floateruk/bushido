@@ -540,6 +540,7 @@ function trayHTML(side) {
         ${isGoneT(m) ? "" : m.where !== "table" ? `<button class="tbtn" data-tarm="${m.id}">${tArm === m.id ? "Click the table…" : "Place"}</button>` : `<button class="tbtn" data-ttray="${m.id}">Remove</button>`}
         ${isGoneT(m) ? "" : m.where !== "elsewhere" ? `<button class="tbtn" data-telse="${m.id}">${m.flank ? "Flank" : "Elsewhere"}</button>` : `<button class="tbtn" data-ttray="${m.id}">Back</button>`}
         ${tunnel && m.where === "table" && !isGoneT(m) ? `<button class="tbtn" data-ttunnel="${m.id}" title="Hidden Tunnel Entrance (End Phase): Elsewhere, gains Flank, returns on a later turn. Not on a turn its zone or objective scores.">Tunnel</button>` : ""}
+        ${srActs(m, side)}
         ${s.vim ? `<button class="tbtn ${m.vim ? "on" : ""}" data-tvim="${m.id}" aria-pressed="${m.vim}">VIM</button>` : ""}
       </div>
       ${m.where === "elsewhere" && m.flank ? `<div class="tflank">Arrives turn <select data-tfturn="${m.id}">${flankTurns(m, side).map(n => `<option ${m.flankTurn == n ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -774,6 +775,41 @@ function rotateSel(by) {
   if (tSel.kind === "terrain") it.rot = (it.rot + by + 360) % 360;
   tSave(); redrawBoard();
 }
+/* Shiho Errata list, play step: Giant Eagle's Fly High (Starting Phase: Elsewhere with Flank) and Heimin's Uncloak
+   (swap in a Loyal Samurai that is Elsewhere; Heimin goes Elsewhere with Flank) */
+const srLoyalSam = (x, side) => { const d = cardOf(x, side) || {}; return hasType(d, "loyal") && hasType(d, "samurai"); };
+const uncloakCands = (m, side) => TBL.sides[side].models.filter(x => x.id !== m.id && x.where === "elsewhere" && !isGoneT(x) && srLoyalSam(x, side));
+function srActs(m, side) {
+  if (TBL.step !== "play" || m.where !== "table" || isGoneT(m)) return "";
+  const d = cardOf(m, side) || {}; let h = "";
+  if (d.flyHigh) h += `<button class="tbtn" data-tflyhigh="${m.id}" title="Fly High (Starting Phase): Elsewhere, gains Flank, returns on a later turn">Fly High</button>`;
+  if (d.uncloak) { const c = uncloakCands(m, side);
+    h += c.length ? `<select class="tbtn" data-tuncloak="${m.id}" title="Uncloak (2 Ki): a Loyal Samurai that is Elsewhere takes Heimin's place"><option value="">Uncloak…</option>${c.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>`
+      : `<button class="tbtn" disabled title="Uncloak needs a Loyal Samurai of yours Elsewhere (Flank or the Hidden Tunnel Entrance)">Uncloak</button>`; }
+  return h;
+}
+function uncloak(hid, sid) {
+  const [h, side] = findModel(hid), [s] = findModel(sid); if (!h || !s) return;
+  const th = linkedTM(h), ts = linkedTM(s), tg = linkedTest();
+  if (th) {
+    if ((th.dmg || 0) > 0) { tMsg = `${h.name} is damaged: Uncloak only works while it is undamaged.`; return renderTable(); }
+    if ((th.ki || 0) < 2) { tMsg = `${h.name} needs 2 Ki for Uncloak (it has ${th.ki || 0}).`; return renderTable(); }
+    th.ki -= 2;
+    if (ts) {   /* State Markers and Tokens move to the Samurai's card */
+      ts.ki = Math.min(+((xDef(ts) || {}).kiCap) || 99, (ts.ki || 0) + (th.ki || 0)); th.ki = 0;
+      ts.states = { ...(ts.states || {}) }; for (const [k, v] of Object.entries(th.states || {})) ts.states[k] = typeof v === "number" ? (ts.states[k] || 0) + v : v;
+      th.states = {}; touchTest(tg, ts);
+    }
+    touchTest(tg, th);
+  }
+  const turn = playState().turn;
+  Object.assign(s, { where: "table", x: h.x, y: h.y, facing: h.facing, act: actsLeft(h) });
+  delete s.flankTurn;
+  Object.assign(h, { where: "elsewhere", flank: true, flankTurn: turn + 1, flankEdge: h.flankEdge || "left edge", act: 0 });
+  if (s.r > h.r) snapEdges(s);
+  tMsg = `Uncloak: ${s.name} takes ${h.name}'s place with its ${s.act} Activation Counter${s.act === 1 ? "" : "s"}${th ? ", Ki and states" : ""}; the enemy model is Surprised. ${h.name} is Elsewhere with Flank (back on turn ${h.flankTurn}: pick the turn and edge).${th ? "" : " Spend Heimin's 2 Ki and move its tokens by hand."}`;
+  tSave(); renderTable();
+}
 /* A Flank model placed on the table. The Shiho Return: from turn 3 the first Loyal & Booted model arriving on the
    opponent's edge each turn gains an extra Activation Counter; each Faction arrival lets an enemy take the facing test. */
 function flankArrives(m, side) {
@@ -912,6 +948,8 @@ document.addEventListener("click", e => {
   if (d.tarm) { tArm = tArm === d.tarm ? null : d.tarm; tTool = null; return renderTable(); }
   if (d.ttray) { const [m] = findModel(d.ttray); m.where = "tray"; delete m.flankTurn; tSave(); return renderTable(); }
   if (d.telse) { const [m] = findModel(d.telse); m.where = "elsewhere"; if (m.flank) { m.flankTurn = 2; m.flankEdge = "left edge"; } tSave(); return renderTable(); }
+  if (d.tflyhigh) { const [m] = findModel(d.tflyhigh); Object.assign(m, { where: "elsewhere", flank: true, flankTurn: playState().turn + 1, flankEdge: m.flankEdge || "left edge" });
+    tMsg = `${m.name} flies high: Elsewhere with Flank, back on turn ${m.flankTurn} (pick the turn and edge).`; tSave(); return renderTable(); }
   if (d.ttunnel) { const [m] = findModel(d.ttunnel); Object.assign(m, { where: "elsewhere", flank: true, flankTurn: playState().turn + 1, flankEdge: m.flankEdge || "left edge", tunnelled: playState().turn });
     tMsg = `${m.name} went down the tunnel: Elsewhere with Flank, back on turn ${m.flankTurn} (pick the turn and edge).`; tSave(); return renderTable(); }
   if (d.tstate) { const [m] = findModel(d.id); if (d.tstate === "aware") m.aware = !m.aware; else setTFlag(m, d.tstate); tSave(); return renderTable(); }
@@ -922,6 +960,7 @@ document.addEventListener("change", e => {
   if (VIEW !== "table") return;
   const d = e.target.dataset;
   if (d.tset) { tSetup[d.tset] = e.target.value; return renderTable(); }
+  if (d.tuncloak && TBL && e.target.value) return uncloak(d.tuncloak, e.target.value);
   if (!TBL) return;
   if (d.tcheck) { TBL.checks[d.tcheck] = e.target.checked; return tSave(); }
   if (d.ttheme) { const k = d.ttheme; TBL.themes = e.target.checked ? [...new Set([...TBL.themes, k])] : TBL.themes.filter(x => x !== k); return tSave(); }

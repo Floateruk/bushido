@@ -290,9 +290,11 @@ function equipDef(d, m) {
    Applied on the card while the warband has the theme (`srDef`), shown as a line under the tracks (`srLine`):
    - Turn 1: Faction models gain Endurance and suffer no melee penalty for having Run.
    - Loyal & Samurai models (both types): Katana melee weapons gain Reach.
-   - A Soke recruited: Shiho Loyal & Booted models gain Eagle's Flight Defence (1).
-   - A Soke in play (not killed, not Elsewhere): Samurai models' Special Defences cost 1 less (not below 0).
-   (Dev Jan errata "Ready 4 playtest 2", Dec 2026; the first version gave these to Loyal & Samurai and Loyal models.)
+   - A Souke recruited: Loyal & Booted models gain Eagle's Flight Defence (1).
+   - A Souke in play (not killed, not Elsewhere): Samurai models' Special Defences cost 1 less (not below 0).
+   - Loyal & Samurai models: Katana and Daisho melee weapons gain Reach.
+   (Runfile of 16 Dec 2026. The type is spelt "Souke" there and "Soke" in earlier runfiles: both count. Playtest 2 said
+   "Shiho Loyal & Booted"; the first runfile gave these to Loyal & Samurai and Loyal models.)
    The Flank parts (facing test, opponent's edge, extra counter) are reminders and Table options. */
 const SR = "the shiho return (errata)";   /* only the Shiho Errata list has this card: other Shiho Return lists are untouched */
 const hasSR = cards => (cards || []).some(c => c && norm(c.name || "") === SR);
@@ -300,12 +302,13 @@ const hasType = (d, t) => ((d && d.types) || []).some(x => norm(x) === t);
 const srLoyalSamurai = d => hasType(d, "loyal") && hasType(d, "samurai");
 const srFaction = d => !!(d && d.faction) && !/ronin/i.test(d.faction);
 const hasTrait = (d, t) => BP.splitTop((d && d.traits) || "").some(x => norm(x.trim()).split(/[\s([]/)[0] === t);
-/* "Shiho Loyal & Booted": a Shiho model (faction, type or name) with the Loyal type and Booted (trait or type) */
-const srShioLoyalBooted = d => hasType(d, "loyal") && (hasType(d, "booted") || hasTrait(d, "booted")) &&
-  (hasType(d, "shiho") || /shiho/i.test((d && d.faction) || "") || /\bshiho\b/i.test((d && d.name) || ""));
+/* "Loyal & Booted": the Loyal type and Booted (trait or type) */
+const srShioLoyalBooted = d => hasType(d, "loyal") && (hasType(d, "booted") || hasTrait(d, "booted"));
+const SR_REACH = ["katana", "daisho"];
+const srReachWeapon = w => !w.range && SR_REACH.includes(norm(w.n));
 function srSoke(ctx) {
   if (!ctx || !ctx.models) return { recruited: false, inPlay: false };
-  const soke = ctx.models.filter(x => hasType(ctx.def(x), "soke"));
+  const soke = ctx.models.filter(x => hasType(ctx.def(x), "souke") || hasType(ctx.def(x), "soke"));
   return { recruited: soke.length > 0, inPlay: soke.some(x => ctx.inPlay(x)), names: soke.map(x => ctx.def(x).name) };
 }
 function srDef(d, m, cards, ctx) {
@@ -317,7 +320,7 @@ function srDef(d, m, cards, ctx) {
   o.weapons = (o.weapons || []).map(w => {
     if (w.range) return w;
     let toks = BP.splitTop(w.t || "").map(t => t.trim());
-    if (ls && norm(w.n) === "katana") toks = mergeTok(toks, "Reach");
+    if (ls && srReachWeapon(w)) toks = mergeTok(toks, "Reach");
     if (lb && sk.recruited) toks = mergeTok(toks, "Eagle's Flight Defence (1)");
     if (sam && sk.inPlay) toks = toks.map(t => /\bDefence \(\d+\)$/.test(t) && !/^Ranged Defence/i.test(t) ? t.replace(/\((\d+)\)$/, (_, n) => `(${Math.max(0, +n - 1)})`) : t);
     return { ...w, t: toks.join(", ") };
@@ -327,13 +330,13 @@ function srDef(d, m, cards, ctx) {
 function srLine(d, m, cards, ctx) {
   const bits = [], sk = srSoke(ctx);
   if (ctx && ctx.turn === 1 && srFaction(d)) bits.push("turn 1: Endurance, no melee penalty for having Run");
-  if (srLoyalSamurai(d) && (d.weapons || []).some(w => !w.range && norm(w.n) === "katana")) bits.push("Katana has Reach");
+  if (srLoyalSamurai(d)) { const rw = (d.weapons || []).filter(srReachWeapon).map(w => w.n); if (rw.length) bits.push(`${rw.join(" and ")} ${rw.length > 1 ? "have" : "has"} Reach`); }
   if (srShioLoyalBooted(d) && sk.recruited) bits.push("Eagle's Flight Defence (1)");
-  if (hasType(d, "samurai")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Soke is in play)" : sk.recruited ? "no Soke in play: Special Defences at full cost" : "");
+  if (hasType(d, "samurai")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Souke is in play)" : sk.recruited ? "no Souke in play: Special Defences at full cost" : "");
   const dg = Object.keys((m && m.states) || {}).find(k => /^Disguised\b/.test(k));
   let dgLine = "";
   if (dg) { const x = (dg.match(/\d+/) || ["?"])[0];
-    dgLine = (`Disguised (${x}): enemies with Ki 1 or less can't Target her or move into BtB with her; Ki 2+ must first pass a Ki Challenge Test (${x}), failing ends their activation; lost when she declares Melee, Ranged, Charge or Scenario, uses Bodyguard or is in a Melee Exchange (tap the chip to remove it).`); }
+    dgLine = `Disguised (${x}): enemies with Ki 1 or less can't Target her or move into BtB with her. An enemy with Ki 2+ makes a Ki Challenge Test (${x}) when its Ranged Attack or Ki Feat is in range, or when it has the movement to reach BtB; failing ends its activation (before the move into BtB) and costs it an Activation Counter, passing removes the marker. Lost when she declares Melee, Ranged Attack, Charge or Scenario Actions, uses Bodyguard or fights. Enemies may ignore her ZoC. Movement from an enemy Special Ability (Throw, Slam, Push, Sidestep...) ignores it. Remove it by hand (tap the chip).`; }
   if (distaffApplies(d, m, cards, ctx)) bits.push("Distaff Wolf: Melee Pool Ki Boost costs 1 less");
   if (virtueRange(d)) bits.push((m && m.used || {}).Virtue ? "Virtue Token given this turn" : `Virtue Token not given yet this turn (${virtueRange(d)[1]}")`);
   if (m && m.virtueFx) bits.push(m.virtueFx === "dodge" ? "Virtue: Dodge (1) and Ranged Defence (1) until the End Phase" : "Virtue: Endurance until the End Phase");
@@ -342,6 +345,7 @@ function srLine(d, m, cards, ctx) {
   return (txt.length ? `<p class="theme-line">The Shiho Return: ${txt.map(esc).join(" · ")} (shown on the card).</p>` : "")
     + (dgLine ? `<p class="theme-line">${esc(dgLine)}</p>` : "");
 }
+const UNCLOAK_NOTE = "Uncloak (−2 Ki): deploy a Loyal Samurai that is Elsewhere in Heimin's place and move Heimin's State Markers, Activation Counters and Ki to it; Heimin goes Elsewhere with Flank and returns later; the enemy model is Surprised.";
 /* Starting Phase reminders for a side with the theme (My lists and the Table) */
 function srStartNotes(turn) {
   const n = [`The Shiho Return: for each Faction model arriving by Flank this turn, an enemy model takes a Ki Challenge Test (${4 + turn}); if it fails you may change its facing.`];

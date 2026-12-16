@@ -61,8 +61,18 @@ function startTurn(n) {
     const fa = TBL.sides[side].models.filter(m => m.where === "elsewhere" && m.flank && m.flankTurn === n && srFaction(cardOf(m, side) || {}));
     if (fa.length) notes.push(`The Shiho Return: ${fa.length} Faction arrival${fa.length > 1 ? "s" : ""}, so ${fa.length > 1 ? "that many" : "one"} enemy Ki Challenge Test${fa.length > 1 ? "s" : ""} (${4 + n}) to turn ${fa.length > 1 ? "them" : "it"}`);
     if (n >= 3) notes.push("The Shiho Return: Flank models may arrive on the opponent's edge (first Loyal & Booted one gets +1 Activation Counter)");
+    const eag = TBL.sides[side].models.filter(m => m.where === "table" && !isGoneT(m) && (cardOf(m, side) || {}).flyHigh).map(m => m.name);
+    if (eag.length) notes.push(`Fly High: ${eag.join(", ")} may go Elsewhere now (Fly High button)`);
+    const hm = TBL.sides[side].models.filter(m => m.where === "table" && !isGoneT(m) && (cardOf(m, side) || {}).uncloak && uncloakCands(m, side).length).map(m => m.name);
+    if (hm.length) notes.push(`Uncloak (2 Ki): ${hm.join(", ")} can swap in a Loyal Samurai that is Elsewhere`);
     const vg = TBL.sides[side].models.filter(m => !isGoneT(m) && virtueRange(cardOf(m, side) || {})).map(m => m.name);
     if (vg.length) notes.push(`Virtue: ${vg.join(", ")} can give a Virtue Token this turn (friendly Faction model within 6")`);
+  }
+  if (srSide("F") || srSide("E")) {   /* Pass Tokens: The Shiho Return ignores that side's Faction models Elsewhere */
+    const cnt = side => TBL.sides[side].models.filter(m => !isGoneT(m) && (m.where === "table" || m.where === "elsewhere")
+      && !(srSide(side) && m.where === "elsewhere" && !(m.flank && m.flankTurn === n) && srFaction(cardOf(m, side) || {}))).length;
+    const f = cnt("F"), e = cnt("E");
+    notes.push(`Pass Tokens: you ${f} model${f === 1 ? "" : "s"}, opponent ${e}${f === e ? ", no Pass Tokens" : `, ${f < e ? "you gain" : "your opponent gains"} ${Math.abs(f - e)}`} (Faction models Elsewhere and not arriving this turn don't count for The Shiho Return)`);
   }
   tSave(); tHistReset(); tLast = tSnap();
   return notes;

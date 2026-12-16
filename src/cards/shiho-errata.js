@@ -1,9 +1,15 @@
-/* Shiho Errata: "Tunnels and Talons", The Shiho Return list (Shiho Clan, 100 rice, Weeping Sky cycle), 4 Dec 2026.
-   5 Dec 2026: Distaff Wolf on Kazuo (he gains Loyal); The Unfurled Wing and Lord of the Jwar Isles dropped.
+/* Shiho Errata: The Shiho Return list (Shiho Clan, 100 rice, Weeping Sky cycle).
+   4 Dec 2026 "Tunnels and Talons" (Hiroto + Kazuo); 5 Dec Distaff Wolf on Kazuo.
+   16 Dec 2026: the newest runfile gives Kazuo Hatred [Shiho Hiroto], so the list is now "List 2" (Hiroto, Zanji, Keita,
+   Sayaka, Misaki, Giant Eagle, Heimin; Eyrie, Tunnel, Lay of the Land). Kazuo's card and his attached cards stay below
+   for reference but are not in the list.
    PLAYTEST: built on the Dev Jan Errata (approved, ready for playtest, not yet released). The profiles below are the
    printed Shiho cards with that errata applied:
-   - Shiho Hiroto: 25 rice (card 27), Types add Soke, Prowess [Melee](2).
-   - Shiho Zanji: Types add Soke.
+   - Shiho Hiroto: 25 rice (card 27), Types add Souke (spelt "Soke" in the first runfiles), Prowess [Melee](2).
+   - Shiho Zanji: Types add Souke.
+   - Giant Eagle (Ronin): 7 Wound Boxes; Friendly models within 1" gain Aware; its Charge Surprises the target and gives
+     its Talons Throw Attack (0) against Small or Tiny models; counts as a Faction model in a Shiho Clan theme.
+   - Heimin: the theme now permits Peasant models.
    - Tanaka Kazuo & Heir: Katana +1 (typo on the card), Ranged Defence (1) (card 2), Size Small.
    The theme's benefits are not written into the cards: src/forms.js (`srDef`) applies them from the theme card,
    the turn and the models in play. Attached cards with `adds` change the profile while attached (`equipDef`).
@@ -17,7 +23,7 @@ const base = { immune: [], zeroKiSlow: false, intimidate: false, group: false, f
 const models = {
   "Shiho Hiroto": {
     name: "Shiho Hiroto", card: "Shiho Hiroto, The Black Eagle", rice: 25, riceNote: "Errata: 25 rice (the card prints 27)",
-    types: ["Daimyo", "Samurai", "Soke"], ...base, immune: ["Frightened"],
+    types: ["Daimyo", "Eagle", "Samurai", "Souke"], ...base, immune: ["Frightened"],
     stats: { name: "Shiho Hiroto", mp: "4", mb: "3", rp: "4", rb: "3", mv: "4", mvb: "3", ki: 3, kib: "", kic: 6, w: 7, size: "Small 30mm" },
     w: 7, kiGen: 3, kiCap: 6,
     traits: "Armour (2), Assassin, Booted, Endurance, Fearless, Flank, Hatred [Drunken Master], Prowess [Melee](2), Tough (1), Vengeance [Prefecture]",
@@ -29,7 +35,7 @@ const models = {
     ],
     notes: [
       { n: "Exceptional Defence", d: "Eagle's Flight Defence: If the Defence is successful this model may Move 3\" after the Melee Exchange is resolved." },
-      { n: "Errata (playtest)", d: "Types add Soke. Prowess [Melee](2). 25 rice." }
+      { n: "Errata (playtest)", d: "Types add Souke. Prowess [Melee](2). 25 rice." }
     ]
   },
   "Tanaka Kazuo & Heir": {
@@ -50,7 +56,7 @@ const models = {
     ]
   },
   "Shiho Zanji": {
-    name: "Shiho Zanji", card: "Shiho Zanji", rice: 13, types: ["Loyal", "Samurai", "Soke"], ...base,
+    name: "Shiho Zanji", card: "Shiho Zanji", rice: 13, types: ["Loyal", "Samurai", "Souke"], ...base,
     stats: { name: "Shiho Zanji", mp: "2", mb: "3", rp: "2", rb: "", mv: "4", mvb: "", ki: 2, kib: "", kic: 8, w: 5, size: "Small 30mm" },
     w: 5, kiGen: 2, kiCap: 8,
     traits: "Bravery, Booted, Flank, Prowess [Melee](1), Ranged Defence (1), Vengeance [Takashi]",
@@ -62,7 +68,7 @@ const models = {
     ],
     notes: [
       { n: "Virtue (Samurai models)", d: "While this model is in play, when a Friendly Samurai model spends a Virtue Token you may choose the following effect for that model:\n• When this model uses a Ki Feat, it may use all of its Ki Boosts for zero Ki cost once during that activation." },
-      { n: "Errata (playtest)", d: "Types add Soke." }
+      { n: "Errata (playtest)", d: "Types add Souke." }
     ]
   },
   "Shiho Keita": {
@@ -88,6 +94,48 @@ const models = {
       feat("Umbrella Block", 2, "Instant", "Personal", "", "This model gains Parry (1) until the current action is resolved.")
     ],
     notes: []
+  },
+  "Shiho Misaki": {
+    name: "Shiho Misaki", card: "Shiho Misaki", rice: 12, types: ["Loyal", "Samurai"], ...base,
+    stats: { name: "Shiho Misaki", mp: "2", mb: "3", rp: "3", rb: "", mv: "4", mvb: "", ki: 2, kib: "", kic: 6, w: 6, size: "Small 30mm" },
+    w: 6, kiGen: 2, kiCap: 6,
+    traits: "Bravery, Booted, Dodge (1), Flank, Prowess [Melee](1), Vengeance [Takashi]",
+    weapons: [
+      { n: "Katana", s: "+1", t: "Combo Attack (1), Counterstrike Defence (1), Sidestep Attack (0)", eq: false },
+      { n: "Dai Kyu", s: "+1", range: "5/10/15", t: "Reload (1)", eq: false }
+    ],
+    feats: [
+      feat("Precision", 1, "Instant", "Personal", "OpT", "This model's Weapons gain Pierce (1) until the current action is resolved."),
+      feat("Debana", 1, "Instant", "Personal", "", "After causing Damage in a Melee Exchange this model may move away from the Defender until it leaves its ZoC, at which point its movement ends.")
+    ],
+    notes: [{ n: "Wait", d: "When this model declares a Wait Action to remove Reload Markers, its Ranged Weapons gain Lightweight until the End Phase." }]
+  },
+  "Giant Eagle": {
+    name: "Giant Eagle", card: "Giant Eagle", rice: 14, types: ["Animal", "Bird", "Eagle"], ...base, flyHigh: true,
+    riceNote: "Ronin card (14 rice each). Errata: counts as a Faction model in a Shiho Clan theme.",
+    stats: { name: "Giant Eagle", mp: "3", mb: "", rp: "0", rb: "", mv: "6", mvb: "", ki: 2, kib: "", kic: 0, w: 7, size: "Large 50mm" },
+    w: 7, kiGen: 2, kiCap: 0,
+    traits: "Aloof, Cloudwalk, Flank, Ranged Defence (2)",
+    weapons: [{ n: "Talons", s: "+2", t: "Charging Bonus [Sharp (2)], Combo Attack (1), Throw Attack (1), Sidestep Defence (0)", eq: false }],
+    feats: [],
+    notes: [
+      { n: "Fly High", d: "During the Starting Phase, this model's Controller may place this model Elsewhere. This model gains Flank and returns to play using those rules." },
+      { n: "Aware aura", d: "While within 1\" of this model, Friendly models gain Aware." },
+      { n: "Charge", d: "When this model declares a Charge Action against an Enemy model, that model is Surprised for this activation and this model's Talons gain Throw Attack (0) in a Melee Exchange with a Small or Tiny model." },
+      { n: "Errata (playtest)", d: "7 Wound Boxes (card 5). May be included in Themes as if it was a Faction model, and is considered a Faction model when recruited into a Descension or Shiho Clan theme for all effects." }
+    ]
+  },
+  "Heimin": {
+    name: "Heimin", card: "Heimin", rice: 4, types: ["Loyal", "Peasant"], ...base, uncloak: true,
+    stats: { name: "Heimin", mp: "2", mb: "3", rp: "2", rb: "", mv: "4", mvb: "", ki: 1, kib: "", kic: 6, w: 4, size: "Small 30mm" },
+    w: 4, kiGen: 1, kiCap: 6,
+    traits: "Cowardly, Insignificant, Scout (0/0\")",
+    weapons: [{ n: "Improvised Weapons", s: "-1", t: "", eq: false }],
+    feats: [
+      feat("Uncloak", 2, "Instant", "Personal", "", "Use this Ki Feat in the Starting Phase or when this model is Targeted by an Enemy effect or an Enemy model declares an action or resolves an effect that will bring it into BtB with this model while this model is undamaged. Replace this model by Deploying a Loyal Samurai you own that is currently Elsewhere, and place this model Elsewhere. This model gains the Flank trait and returns to play using those rules. Any action or effect continues against that model. The Enemy model is now Surprised. Transfer State Markers, Activation Counters and any Tokens to the Samurai's profile card."),
+      feat("Duty", 3, "Active", "Personal", "", "This model loses Insignificant until the end of the current activation.")
+    ],
+    notes: [{ n: "In this list", d: "The Shiho Return now permits Peasant models. Uncloak swaps in Keita, Sayaka, Misaki or Zanji (Loyal Samurai) while they are Elsewhere (Flank or the Hidden Tunnel Entrance); Hiroto is not Loyal. On the Table: the Uncloak button on Heimin's row." }]
   }
 };
 
@@ -108,7 +156,7 @@ const equip = [
 ];
 
 const cards = [
-  { title: "The Shiho Return (Errata)", type: "Theme", rice: 0, text: "Errata version (playtest). Friendly Faction models that are Elsewhere are ignored when calculating Pass Tokens. During the first turn of the game, Friendly Faction models in this Warband gain Endurance and do not suffer the Melee penalty for having Run. Friendly Loyal & Samurai models gain Reach on Katana Melee Weapons. In the Starting Phase, for each Friendly Faction model that is Deployed using the Flank rules, an Enemy model must perform a Ki Challenge Test (4 + Turn number). If it fails, you may change that model's facing. If you have recruited a Soke model, all Friendly Shiho Loyal & Booted models gain Eagle's Flight Defence (1). While a Soke model is in play, reduce the cost of Friendly Samurai models' Special Defences by (1). From Turn 3, when Flanking, you may choose your opponent's table edge. Then, the first Friendly Shiho Loyal & Booted model Deployed from Flank on the opponent's table edge, each turn, gains an additional Activation Counter. Permitted [Samurai, Eagles, Ronin Kami, Ronin Eagles, Ronin Loyal]" },
+  { title: "The Shiho Return (Errata)", type: "Theme", rice: 0, text: "Errata version (playtest, runfile of 16 Dec 2026). Friendly Faction models that are Elsewhere are ignored when calculating Pass Tokens. During the first turn of the game, Friendly Faction models in this Warband gain Endurance and do not suffer the Melee penalty for having Run. In the Starting Phase, for each Friendly Faction model that is Deployed using the Flank rules, an Enemy model must perform a Ki Challenge Test (4 + Turn number). If it fails, you may change that model's facing. Friendly Loyal & Samurai models gain Reach on Katana and Daisho Melee Weapons. If you have recruited a Souke model, all Friendly Loyal & Booted models gain Eagle's Flight Defence (1). While a Souke model is in play, reduce the cost of Friendly Samurai models' Special Defences by (1). From Turn 3 you may choose your opponent's table edge when Flanking. Then, the first Friendly Loyal & Booted model Deployed from Flank on the opponent's table edge, each turn, gains an additional Activation Counter. Tanaka Kazuo & Heir gain Hatred [Shiho Hiroto]. Permitted: [Peasant, Samurai, Eagles, Ronin Kami, Ronin Eagles, Ronin Loyal]." },
   { title: "Hidden Eyrie", type: "Terrain", rice: 3, text: "50mm base, [Impassable, Blocking, Large]. Instead of declaring a table edge when using a model with Flank, you may note this Terrain element to be the model's entry point instead of a neutral table edge and Deploy it in contact with this Terrain element. This is Hidden Information. This Terrain must be Deployed on your half of the table and not in a Scenario Zone." },
   { title: "Hidden Tunnel Entrance", type: "Terrain", rice: 2, text: "50mm base, [Open, Clear, Zero] [Destructible]. In the End Phase you may place a Friendly Shiho model in BtB with this Terrain Elsewhere; that model gains Flank and returns to play using those rules." },
   { title: "Lay of the Land", type: "Event", rice: 1, text: "Play before Deploying any terrain recruited by a Warband. You may decide the order recruited terrain (Friendly and Enemy) is Deployed." },
@@ -127,7 +175,11 @@ const glossary = {
   "Hatred": "Written as Hatred [Descriptor]. This model cannot be included in a Warband that includes [Descriptor] models.",
   "Tireless": "This model does not remove an activation counter as a result of Melee Exchanges initiated by Enemy models.",
   "Virtue": "Written as Virtue (X\"). Once per turn during this model's activation, it may give a target friendly Faction, non-Soulless, non-Insignificant model within X\" a Virtue Token. A model may only have one Virtue Token at any time. A model may spend a Virtue Token at any time it could use an Instant Ki Feat. The benefits of spending the Token depend on the models in play. A model may benefit from only one Virtue bonus per Token unless otherwise stated.",
-  "Disguised": "Written as Disguised (X). This model begins the game with a Disguise (X) marker."
+  "Disguised": "Written as Disguised (X). This model begins the game with a Disguise (X) marker.",
+  "Uncloak": "Heimin's Ki Feat: in the Starting Phase, or when targeted or approached while undamaged, Deploy a Loyal Samurai that is Elsewhere in Heimin's place; Heimin goes Elsewhere with Flank; the Enemy is Surprised; states, Activation Counters and Tokens move to the Samurai.",
+  "Aloof": "This model may not perform Scenario Actions.",
+  "Cowardly": "This model must re-roll successful Fear tests. It must only re-roll the same Fear test once due to this trait. If a model with Cowardly gains the Bravery trait it is considered to have neither trait.",
+  "Insignificant": "This model: has a ZoC that may be ignored at all times; cannot apply Melee assist Modifiers; may not perform Simple Scenario or Complex Scenario actions."
 };
 
 const list = {
@@ -135,10 +187,12 @@ const list = {
   sub: "Risen Sun [100 Rice] (Shiho Clan, The Shiho Return, errata playtest, Weeping Sky)",
   models: [
     ["Shiho Hiroto", ["Tengu Feather Charm"]],
-    ["Tanaka Kazuo & Heir", ["Minimoto Steel Blade", "Distaff Wolf"]],
-    ["Shiho Zanji", ["Talon Medallion"]],
-    ["Shiho Keita", ["Talon Medallion"]],
-    ["Shiho Sayaka", ["Straw Hat"]]
+    ["Shiho Zanji", []],
+    ["Shiho Keita", []],
+    ["Shiho Sayaka", ["Straw Hat"]],
+    ["Shiho Misaki", []],
+    ["Giant Eagle", []],
+    ["Heimin", []]
   ],
   cards: ["The Shiho Return (Errata)", "Hidden Eyrie", "Hidden Tunnel Entrance", "Lay of the Land"]
 };
