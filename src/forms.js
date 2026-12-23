@@ -293,18 +293,20 @@ function equipDef(d, m) {
 
 /* ---------- The Shiho Return (Errata), playtest, Shiho Errata list only ----------
    Applied on the card while the warband has the theme (`srDef`), shown as a line under the tracks (`srLine`):
-   - Turn 1: Faction models gain Endurance and suffer no melee penalty for having Run.
-   - Loyal & Samurai models (both types): Katana melee weapons gain Reach.
+   - Faction models gain Endurance and suffer no melee penalty for having Run, all game ("During the first turn of
+     the game," is struck through in every runfile).
+   - Samurai models ("Loyal &" struck through): Katana and Daisho melee weapons gain Reach.
    - A Souke recruited: Loyal & Booted models gain Eagle's Flight Defence (1).
    - A Souke in play (not killed, not Elsewhere): Samurai models' Special Defences cost 1 less (not below 0).
-   - Loyal & Samurai models: Katana and Daisho melee weapons gain Reach.
-   (Runfile of 16 Dec 2026. The type is spelt "Souke" there and "Soke" in earlier runfiles: both count. Playtest 2 said
-   "Shiho Loyal & Booted"; the first runfile gave these to Loyal & Samurai and Loyal models.)
+   Permitted [Peasant, Samurai, Ronin Kami, Ronin Loyal] (Eagles and Ronin Eagles struck through).
+   (Runfiles of 16 and 22 Dec 2026, strike-throughs read from the page images. The type is spelt "Souke" there and
+   "Soke" in earlier runfiles: both count.)
    The Flank parts (facing test, opponent's edge, extra counter) are reminders and Table options. */
 const SR = "the shiho return (errata)";   /* only the Shiho Errata list has this card: other Shiho Return lists are untouched */
 const hasSR = cards => (cards || []).some(c => c && norm(c.name || "") === SR);
 const hasType = (d, t) => ((d && d.types) || []).some(x => norm(x) === t);
-const srLoyalSamurai = d => hasType(d, "loyal") && hasType(d, "samurai");
+const srLoyalSamurai = d => hasType(d, "loyal") && hasType(d, "samurai");   /* Kazuo's Distaff Wolf */
+const srSamurai = d => hasType(d, "samurai");
 const srFaction = d => !!(d && d.faction) && !/ronin/i.test(d.faction);
 const hasTrait = (d, t) => BP.splitTop((d && d.traits) || "").some(x => norm(x.trim()).split(/[\s([]/)[0] === t);
 /* "Loyal & Booted": the Loyal type and Booted (trait or type) */
@@ -318,7 +320,7 @@ function srSoke(ctx) {
 }
 function srDef(d, m, cards, ctx) {
   if (!hasSR(cards) || !d) return d;
-  const ls = srLoyalSamurai(d), lb = srShioLoyalBooted(d), sam = hasType(d, "samurai"), t1 = ctx && ctx.turn === 1 && srFaction(d), sk = srSoke(ctx);
+  const ls = srSamurai(d), lb = srShioLoyalBooted(d), sam = ls, t1 = srFaction(d), sk = srSoke(ctx);
   if (!ls && !t1 && !(lb && sk.recruited) && !(sam && sk.inPlay)) return d;
   const o = JSON.parse(JSON.stringify(d));
   if (t1) o.traits = mergeTok(BP.splitTop(o.traits || "").map(t => t.trim()), "Endurance").join(", ");
@@ -334,8 +336,8 @@ function srDef(d, m, cards, ctx) {
 }
 function srLine(d, m, cards, ctx) {
   const bits = [], sk = srSoke(ctx);
-  if (ctx && ctx.turn === 1 && srFaction(d)) bits.push("turn 1: Endurance, no melee penalty for having Run");
-  if (srLoyalSamurai(d)) { const rw = (d.weapons || []).filter(srReachWeapon).map(w => w.n); if (rw.length) bits.push(`${rw.join(" and ")} ${rw.length > 1 ? "have" : "has"} Reach`); }
+  if (srFaction(d)) bits.push("Endurance, no melee penalty for having Run");
+  if (srSamurai(d)) { const rw = (d.weapons || []).filter(srReachWeapon).map(w => w.n); if (rw.length) bits.push(`${rw.join(" and ")} ${rw.length > 1 ? "have" : "has"} Reach`); }
   if (srShioLoyalBooted(d) && sk.recruited) bits.push("Eagle's Flight Defence (1)");
   if (hasType(d, "samurai")) bits.push(sk.inPlay ? "Special Defences cost 1 less (a Souke is in play)" : sk.recruited ? "no Souke in play: Special Defences at full cost" : "");
   const dg = Object.keys((m && m.states) || {}).find(k => /^Disguised\b/.test(k));
@@ -353,8 +355,7 @@ function srLine(d, m, cards, ctx) {
 const UNCLOAK_NOTE = "Uncloak (−2 Ki): deploy a Loyal Samurai that is Elsewhere in Heimin's place and move Heimin's State Markers, Activation Counters and Ki to it; Heimin goes Elsewhere with Flank and returns later; the enemy model is Surprised.";
 /* Starting Phase reminders for a side with the theme (My lists and the Table) */
 function srStartNotes(turn) {
-  const n = [`The Shiho Return: for each Faction model arriving by Flank this turn, an enemy model takes a Ki Challenge Test (${4 + turn}); if it fails you may change its facing.`];
-  if (turn === 1) n.push("The Shiho Return, turn 1: Faction models have Endurance and no melee penalty for having Run (shown on the cards).");
+  const n = [`The Shiho Return: for each Faction model arriving by Flank this turn, select an enemy model (each only once this turn) to take a Ki Challenge Test (${4 + turn}); if it fails you may change its facing.`];
   if (turn >= 3) n.push("The Shiho Return: Flank models may arrive on the opponent's table edge. The first Loyal & Booted model to arrive there this turn gains an extra Activation Counter.");
   return n;
 }

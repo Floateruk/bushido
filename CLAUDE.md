@@ -64,8 +64,9 @@ Pushing to `main` publishes it to https://floateruk.github.io/bushido/ within a 
   that adds Vengeance [Enemy models with RC > 10]; on a Table made from the test it is worked out from the board instead
   (`bannerTable` in tests.js: Hida within 6" of an enemy, LoS with Hida as Medium and the model Aware).
   The Shiho Return (Errata), Shiho Errata list only (`src/cards/shiho-errata.js`, `listOnly`; rules key on the theme card, `srDef`/`srLine`):
-  runfile of 16 Dec 2026. Souke (also "Soke") recruited: Loyal & Booted models gain Eagle's Flight Defence (1); a Souke in play: Samurai
-  Special Defences −1; Loyal & Samurai get Reach on Katana and Daisho; turn 1 Endurance for Faction models. Kazuo has Hatred [Shiho Hiroto], so the
+  runfiles of 16 and 22 Dec 2026, with their strike-throughs applied (they are lost in text extraction: read the page images). Souke (also "Soke")
+  recruited: Loyal & Booted models gain Eagle's Flight Defence (1); a Souke in play: Samurai Special Defences −1; every Samurai gets Reach on
+  Katana and Daisho; Faction models have Endurance all game; Permitted [Peasant, Samurai, Ronin Kami, Ronin Loyal] (no Eagles). Kazuo has Hatred [Shiho Hiroto], so the
   list is the Idols build: Hiroto, Zanji, Keita, Sayaka, Misaki, Wimpie, Heimin, plus The Unfurled Wing (Next turn note on a Flank turn); the Giant Eagle card stays in the set (`flyHigh`: Table button, Elsewhere with Flank). Heimin (`uncloak`: Table select
   that swaps in a Loyal Samurai who is Elsewhere, moving Heimin's counters, Ki and states; `uncloak()` in table.js). Next turn on the Table
   notes Pass Tokens (that side's Faction models Elsewhere and not arriving are ignored), Fly High and Uncloak.
